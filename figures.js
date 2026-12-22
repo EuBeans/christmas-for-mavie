@@ -133,7 +133,7 @@ function drawDog(size, ratio) {                                         // head 
 
 // ---------- small drawings on the cards ----------
 // Each takes a pen already scaled to a board of the size in ART, and the time in seconds.
-const ART = { medal: [100, 100], glass: [100, 116], balance: [220, 118] }
+const ART = { medal: [100, 100], glass: [100, 116] }
 const DRAW = {
   medal(g, t) {                                                         // a ribbon, a gold disc, a tick
     const sway = Math.sin(t * 1.4) * 0.04; g.translate(50, 8); g.rotate(sway); g.translate(-50, -8)
@@ -152,31 +152,16 @@ const DRAW = {
     g.restore(); g.globalAlpha = 1; g.strokeStyle = "#cfdcff"; g.lineWidth = 2.6; g.lineJoin = "round"; g.stroke(body); g.lineWidth = 4; g.lineCap = "round"; g.beginPath(); g.moveTo(37, 20); g.lineTo(63, 20); g.stroke()
     g.strokeStyle = "rgba(255,255,255,.7)"; g.lineWidth = 2; g.stroke(new Path2D("M45 28V48L27 86")); g.strokeStyle = "rgba(207,220,255,.75)"; g.lineWidth = 1.6; g.stroke(new Path2D("M66 66H60M71 76H63M76 86H68"))
     for (let i = 0; i < 4; i++) { const a = (t * 0.2 + i / 4) % 1; g.globalAlpha = Math.sin(a * Math.PI) * 0.9; g.fillStyle = ["#ffd257", "#ff9aa2"][i % 2]; g.font = `700 ${7 + a * 4}px ${MONO}`; g.fillText(i % 2 ? "*" : "o", 50 + Math.sin(a * 5 + i * 2) * 7, 16 - a * 13) } g.globalAlpha = 1
-  },
-  balance(g, t) {                                                       // sitting in a V on a mat, slowly opening and closing
-    const b = Math.sin(t * 0.9) * 0.055, SKIN = "#e2a87e", FAR = "#c4855c", hip = [104, 97], ray = (o, a, d) => [o[0] + Math.cos(a) * d, o[1] - Math.sin(a) * d], go = (c, w, ...p) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); p.forEach((q, i) => g[i ? "lineTo" : "moveTo"](...q)); g.stroke() }
-    g.lineCap = g.lineJoin = "round"; g.save(); g.translate(110, 90); g.scale(1, 0.3); const pool = g.createRadialGradient(0, 0, 6, 0, 0, 92); pool.addColorStop(0, "rgba(255,190,90,.22)"); pool.addColorStop(1, "rgba(255,190,90,0)"); g.fillStyle = pool; g.fillRect(-92, -92, 184, 184); g.restore()
-    go("#2c7f86", 7, [34, 108], [188, 108]); go("#5cc0c4", 1.6, [34, 105.2], [188, 105.2])
-    const back = 2.18 - b, legs = 0.62 + b, chest = ray(hip, back, 45), neck = ray(hip, back - 0.02, 53), head = ray(hip, back - 0.07, 66), knee = ray(hip, legs, 40), foot = ray(hip, legs + 0.015, 77), toe = ray(hip, legs - 0.01, 86), hand = ray(chest, legs - 0.05, 52), elbow = ray(chest, legs - 0.12, 27)
-    go(FAR, 5, [chest[0] + 3, chest[1] - 1], [elbow[0] + 2, elbow[1] - 4], [hand[0] + 3, hand[1] - 4]); go("#4a4f9c", 11, hip, [knee[0] + 1, knee[1] - 4], [foot[0], foot[1] - 4]); go(FAR, 4.4, [foot[0], foot[1] - 4], [toe[0], toe[1] - 4])
-    go("#7c83d8", 13, hip, knee); go("#7c83d8", 9.5, knee, foot); go(SKIN, 5, foot, toe); go("#a6abf0", 1.6, ray(hip, legs + 0.12, 10), ray(hip, legs + 0.055, 72))
-    go("#e2354a", 15, ray(hip, back, 5), ray(hip, back, 24)); go("#e2354a", 16.5, ray(hip, back, 24), ray(hip, back, 41)); go("#ff8a8c", 1.8, ray(hip, back - 0.22, 16), ray(hip, back - 0.13, 42))
-    go(FAR, 5.4, chest, head); g.fillStyle = "#5a3524"; const bun = ray(head, back + 0.5, 11); for (const [p, r] of [[bun, 5], [ray(head, back + 0.7, 1.6), 9.4]]) { g.beginPath(); g.arc(...p, r, 0, 7); g.fill() }
-    g.fillStyle = SKIN; g.beginPath(); g.ellipse(head[0] + 2.4, head[1] + 1.4, 6.6, 7.8, 0.1, 0, 7); g.fill(); g.fillStyle = "#5a3524"; g.beginPath(); g.ellipse(head[0] - 0.4, head[1] - 6, 7.6, 3.6, 0.3, 0, 7); g.fill()
-    g.strokeStyle = "#3a1f18"; g.lineWidth = 1.1; g.beginPath(); g.arc(head[0] + 5.4, head[1] + 0.4, 1.7, 0.2, Math.PI - 0.2); g.stroke(); g.strokeStyle = "#c8203a"; g.beginPath(); g.arc(head[0] + 4.8, head[1] + 4.2, 1.9, 0.3, 2.4); g.stroke()
-    go(SKIN, 5.6, chest, elbow, hand)
   }
 }
 let artLoop = 0
 function showArt(c, name) {                                             // returns false when there is nothing to draw
   cancelAnimationFrame(artLoop); const size = ART[name]; c.hidden = !size; if (!size) return false
   const r = Math.min(devicePixelRatio || 1, 3), [w, h] = size, k = c.clientWidth / w || 1, from = performance.now(); c.width = Math.round(w * k * r); c.height = Math.round(h * k * r)
-  const tile = canvas(c.width, c.height), q = pen(tile, k * r); q.fillStyle = "#fff"; q.font = `700 7px ${MONO}`; seed = 19; for (let y = 3; y < h; y += 6) for (let x = 2; x < w; x += 4.6) q.fillText(pick("%&@*:"), x, y)
   const step = (now) => {
     if (c.hidden || !c.closest("dialog").open) return
     const g = c.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.setTransform(k * r, 0, 0, k * r, 0, 0); g.textAlign = "center"; g.textBaseline = "middle"
     DRAW[name](g, calm ? 1 : (now - from) / 1000)
-    if (name === "balance") { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "source-atop"; g.globalAlpha = 0.13; g.drawImage(tile, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = "source-over" }
     if (!calm) artLoop = requestAnimationFrame(step)
   }
   step(from); return true

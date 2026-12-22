@@ -119,7 +119,6 @@ $("turn").onclick = spin; $("place").onclick = () => drop()
 
 function refresh() {
   [...tray.children].forEach((b, id) => { const used = !match.left[0].includes(id); b.classList.toggle("used", used); b.disabled = used || over || !canUse(match, 0, id); b.setAttribute("aria-pressed", ghost?.id === id) })
-  $("game-you").textContent = match.score[0]; $("game-me").textContent = match.score[1]
   $("place").disabled = busy || !legal(); $("turn").disabled = busy || !ghost
   marks = busy || over ? [] : corners(match, 0); if (ghost && marks.length) { const cover = new Set(); for (const q of places(match, 0, FORMS[ghost.id])) for (const [x, y] of shift(q.form, q.x, q.y)) cover.add(y * N + x); marks = marks.filter(([x, y]) => cover.has(y * N + x)) }
   paint()
@@ -142,8 +141,9 @@ function paint() {
   if (ghost && !over && !lifted) { const ok = legal(); for (const [x, y] of shift(ghost.form, ghost.x, ghost.y)) { cell(x, y, 0, ok ? 0.75 : 0.28); g.strokeStyle = ok ? "#fff6d0" : "#ff6a66"; g.lineWidth = 2; g.strokeRect(x * c + 2, y * c + 2, c - 4, c - 4) } }
   if (q < 1) requestAnimationFrame(paint)
 }
-let rounds = [0, 0]; try { const r = JSON.parse(localStorage.getItem("rounds")); if (Array.isArray(r) && r.length === 2 && r.every(Number.isInteger)) rounds = r } catch {}      // rounds won, remembered on this phone
-const tally = () => { $("game-rounds").textContent = `Rounds won: you ${rounds[0]}, me ${rounds[1]}` }
+// one running count of games won: the record so far comes with the unlocked words, games played here are added on this phone
+let played = [0, 0]; try { const r = JSON.parse(localStorage.getItem("played")); if (Array.isArray(r) && r.length === 2 && r.every(Number.isInteger)) played = r } catch {}
+const tally = () => { const [a, b] = words.record || [0, 0]; $("game-you").textContent = a + played[0]; $("game-me").textContent = b + played[1] }
 function begin(text) {                                                  // open the board; an unfinished round is kept
   words = text; tally(); $("game-note").textContent = text.note || ""; $("game").showModal(); $("game").scrollTop = 0
   if (over) { match = newMatch(); over = busy = false; found = 0; ghost = null; fresh = []; $("game").classList.remove("ended", "won"); $("stage").hidden = true; say("Pick a shape to start.") }
@@ -165,8 +165,8 @@ function theirs() {
 }
 function finish() {
   const [you, me] = match.score, won = you > me; over = true; busy = false; ghost = null; refresh()
-  if (you !== me) { rounds[won ? 0 : 1]++; try { localStorage.setItem("rounds", JSON.stringify(rounds)) } catch {} tally() }
-  say(won ? words.win : you === me ? "A tie. Again?" : words.lose); $("game").classList.add("ended"); $("game").classList.toggle("won", won); $("again").focus({ preventScroll: true })
+  if (you !== me) { played[won ? 0 : 1]++; try { localStorage.setItem("played", JSON.stringify(played)) } catch {} tally() }
+  say(won ? words.win : you === me ? "A tie. Again?" : `I win by ${me - you} ${me - you === 1 ? "square" : "squares"}. ${words.lose}`); $("game").classList.add("ended"); $("game").classList.toggle("won", won); $("again").focus({ preventScroll: true })
   if (won) { bringPartner(words.win); $("stage").hidden = false; cancelAnimationFrame(stageLoop); const from = performance.now(); const step = (now) => {
     const s = $("stage"), r = Math.min(devicePixelRatio || 1, 2.5), w = s.clientWidth, h = s.clientHeight; if (!$("game").open || s.hidden) return
     if (s.width !== Math.round(w * r)) { s.width = Math.round(w * r); s.height = Math.round(h * r) }

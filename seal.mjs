@@ -1,12 +1,12 @@
 // Encrypts private/content.json into content.js. The secret word is read from the terminal, never stored.
 //   node seal.mjs "What’s the secret word?"      real page (asks for the word)
 //   node seal.mjs --draft                        unencrypted placeholders, for looking at it on this PC only
-// A letter or the final note may have "photo": "file.jpg" (in private/) and "alt": "what it shows".
+// A letter or the final note may have "photos": [{ "file": "name.webp", "alt": "what it shows" }] (files in private/).
 import { readFileSync, writeFileSync } from "node:fs"
 import { createInterface } from "node:readline/promises"
 const c = JSON.parse(readFileSync("private/content.json", "utf8"))
-for (const x of [...c.letters, c.final]) if (x.photo && !x.photo.startsWith("data:"))
-  x.photo = `data:image/${/\.png$/i.test(x.photo) ? "png" : "jpeg"};base64,` + readFileSync("private/" + x.photo).toString("base64")
+for (const x of [...c.letters, c.final]) for (const p of x.photos || [])
+  p.src = `data:image/${p.file.split(".").pop().toLowerCase().replace("jpg", "jpeg")};base64,` + readFileSync("private/" + p.file).toString("base64"), delete p.file
 if (process.argv[2] === "--draft") { writeFileSync("content.js", "window.CONTENT = " + JSON.stringify(c) + "\n"); console.log("draft, NOT encrypted: do not publish"); process.exit() }
 if (JSON.stringify(c).includes("PLACEHOLDER")) { console.error("private/content.json still has PLACEHOLDER text"); process.exit(1) }
 let word = process.env.SECRET_WORD

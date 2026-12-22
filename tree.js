@@ -491,8 +491,9 @@ function open(i) {
     s.className = "tile" + (e.real ? "" : " made") + (opened.has(j) ? " on" : "") + (j === i ? " now" : ""); add("small", e.number); add("b", e.symbol); if (j === i) add("i", e.name); return s }))
   $("card-mark").hidden = i === 6; shown = i; $("card-title").textContent = c.title; $("card-text").textContent = c.text.replace(/-(?=\w)/g, "-\u2060")        // hyphenated words stay in one piece
   $("card-play").hidden = !c.game; if (c.game) $("card-play").textContent = c.game.play
-  const img = $("card-photo"); img.hidden = !c.photo; if (c.photo) { img.src = c.photo; img.alt = c.alt || "" } else img.removeAttribute("src")
-  $("card").showModal(); $("card").scrollTop = 0
+  const strip = $("card-photos"), shots = c.photos || []; strip.hidden = !shots.length; strip.classList.toggle("many", shots.length > 1); strip.tabIndex = shots.length > 1 ? 0 : -1
+  strip.replaceChildren(...shots.map((p) => { const img = new Image(); img.src = p.src; img.alt = p.alt || ""; if (p.whole) img.className = "whole"; return img }))
+  $("card").showModal(); $("card").scrollTop = 0; strip.scrollLeft = 0
   $("card-extra").hidden = !(ART[c.art] || c.line); $("card-extra").className = c.art || ""; $("card-line").textContent = c.line || ""; showArt($("card-art"), c.art); if (calm) requestAnimationFrame(frame)
 }
 $("card").addEventListener("close", () => {
