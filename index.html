@@ -15,6 +15,7 @@
   <div id="lights" role="group" aria-label="Lights on the tree"></div>
   <div class="words">
     <h1 id="greeting" aria-label="Merry Christmas, Mavie"></h1>
+    <p id="visit" hidden></p>
     <p id="hint" role="status"></p>
   </div>
 </main>
@@ -26,6 +27,8 @@
   <h2 id="card-title"></h2>
   <img id="card-photo" alt="" hidden>
   <p id="card-text"></p>
+  <div id="card-extra" hidden><canvas id="card-art" aria-hidden="true"></canvas><p id="card-line"></p></div>
+  <button id="card-play" class="act" type="button" hidden></button>
   <div class="row"><button id="card-next" type="button">Back to the tree</button><i class="holly" aria-hidden="true"></i></div>
 </dialog>
 
@@ -39,7 +42,22 @@
     <div class="row"><button type="submit">Open</button><i class="holly" aria-hidden="true"></i></div>
   </form>
 </dialog>
+<dialog id="game" aria-label="Board game">
+  <button class="close" type="button" aria-label="Close">×</button>
+  <div class="play">
+    <div class="top"><p class="score">You <b id="game-you">0</b> <span>Me <b id="game-me">0</b></span></p><p id="game-note"></p></div>
+    <canvas id="board" tabindex="0" role="application" aria-label="Board, eight by eight. Arrow keys move the shape, R turns it, F flips it, Enter places it." aria-describedby="game-say"></canvas>
+    <canvas id="stage" aria-hidden="true" hidden></canvas>
+    <p id="game-say" role="status"></p>
+    <canvas id="held" aria-hidden="true" hidden></canvas>
+    <div id="tray" role="group" aria-label="Your shapes"></div>
+    <div class="tools"><button id="turn" class="act" type="button">Turn</button><button id="flip" class="act" type="button">Flip</button><button id="place" class="act" type="button">Place</button></div>
+    <div class="after"><button id="again" class="act" type="button">Play again</button><button id="game-back" class="act" type="button">The tree</button></div>
+  </div>
+</dialog>
 <script src="content.js"></script>
+<script src="figures.js"></script>
 <script src="tree.js"></script>
+<script src="game.js"></script>
 </body>
 </html>

@@ -6,6 +6,7 @@ const CX = 30, TOP = 3, BOTTOM = 28, GROUND = 32
 const NAME = "MAVIE", HANG = [0.02, -0.44, 0.44, -0.46, 0.42]           // where each letter hangs, share of the half-width
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches
 const MONO = 'ui-monospace, "SF Mono", Menlo, "DejaVu Sans Mono", Consolas, monospace'
+let content = window.CONTENT || null                                     // null until the secret word opens it
 const RAMP = {                                                          // unlit -> lit -> brightest
   pine: ["#1f8a48", "#3cc266", "#d6f08c"], dark: ["#125232", "#25854a", "#a3cf6a"], frost: ["#a9b8e2", "#f1f4ff", "#fffbe6"],
   wire: ["#6e5220", "#c79a3c", "#ffe9a6"], gold: ["#7d5c1c", "#ffcb45", "#fff4c4"], red: ["#7c1d28", "#ff4b48", "#ffc3a6"], blue: ["#23497f", "#5fb0ff", "#dcf0ff"],
@@ -58,7 +59,6 @@ const present = (x0, y0, rows) => rows.forEach((r, j) => [...r].forEach((g, i) =
   if (g === " ") return
   const k = "\\/o+".includes(g) ? "ribbon" : g === "#" ? "wrap" : "paper"; set(x0 + i, y0 + j, g, k, { gift: true, dy: 0.5 }) }))
 present(CX - 18, 30, [" \\o/ ", "##+##", "##+##"])
-present(CX + 14, 30, [" \\o/ ", "%%+%%", "%%+%%"])
 for (const c of cells.values()) {
   c.y += c.dy || 0                                                      // the garland hangs in a smooth curve, off the grid
   c.born = c.gift ? BUILD + 0.15 + rnd() * 0.4 : (Math.max(0, c.y - TOP) / 29) * (BUILD - 0.5) + rnd() * 0.45
@@ -69,7 +69,7 @@ const bulbs = [...cells.values()].filter((c) => c.bulb)
 // ---------- layout: everything that does not move is drawn once ----------
 const cv = $("scene"), ctx = cv.getContext("2d", { alpha: false })
 const canvas = (w, h) => { const c = document.createElement("canvas"); c.width = Math.ceil(w); c.height = Math.ceil(h); return c }
-let vw = 0, vh = 0, dpr, cw, ch, ox, oy, R, SR, back, atlas, slot, live = [], stars = [], flakes = [], orbs = [], starArt, moon, den, denArt, caneArt, sleighs, chimneys = []
+let vw = 0, vh = 0, dpr, cw, ch, ox, oy, R, SR, back, atlas, slot, live = [], dancer, dogArt, stars = [], flakes = [], orbs = [], starArt, moon, den, denArt, caneArt, sleighs, chimneys = []
 const px = (x) => ox + (x + 0.5) * cw, py = (y) => oy + (y + 0.5) * ch
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
 const mix = (a, b, v) => { const p = rgb(a), q = rgb(b); return `rgb(${p.map((c, i) => Math.round(c + (q[i] - c) * v))})` }
@@ -82,17 +82,20 @@ function halo(color) {                                                  // smoot
 const halos = { gold: halo("#ffb52e"), red: halo("#ff3b3b"), blue: halo("#3b8dff"), star: halo("#ffd98a") }
 function pen(c, scale = dpr) { const g = c.getContext("2d"); g.setTransform(scale, 0, 0, scale, 0, 0); g.textAlign = "center"; g.textBaseline = "middle"; return g }
 
+const edges = () => { const s = getComputedStyle(document.documentElement); return ["top", "right", "bottom", "left"].map((e) => parseFloat(s.getPropertyValue("--" + e)) || 0) }
+let inset = [0, 0, 0, 0], insetWas = ""
 function layout() {
-  if (innerWidth === vw && innerHeight === vh) return place()
+  inset = edges(); if (innerWidth === vw && innerHeight === vh && insetWas === inset.join()) return place()
+  insetWas = inset.join()
   dpr = Math.min(devicePixelRatio || 1, 2.5); vw = innerWidth; vh = innerHeight; cv.width = vw * dpr; cv.height = vh * dpr
-  const flat = vh <= 520, words = flat ? 14 : vw >= 700 ? 184 : 176, top = flat ? 10 : 22, rows = 36.4
+  const flat = vh <= 520, words = (flat ? 14 : vw >= 700 ? 184 : 176) + inset[2], top = (flat ? 10 : 22) + inset[0], rows = 36.4
   const room = (vh - words - top) / rows, wide = flat ? vw * 0.52 : vw
   cw = Math.min((wide - 12) / 53.5, room / 1.55); ch = Math.min(room, cw * 2.15)
-  ox = (flat ? vw * 0.27 : vw / 2) - (CX + 0.5) * cw
+  ox = (flat ? Math.max(vw * 0.27, inset[3] + cw * 29) : vw / 2) - (CX + 0.5) * cw
   oy = top + (vh - words - top - ch * rows) * 0.6 + ch * 2.4
   R = Math.max(14.5, cw * 2.55); SR = Math.max(27, cw * 4.1)
-  drawAtlas(); drawBack(flat); drawOrbs(); drawStar(); drawDen(); drawCane(); sleighs = ["#d8c3a4", "#1a1c3a"].map(drawSleigh)
-  live = [...cells.values()].filter((c) => c.gift || CANES.every(([a, b]) => Math.hypot((px(c.x) - px(a)) * 1.5, py(c.y) - py(b)) > ch * 0.95) && !(c.k === "trunk" && c.y > 30) && spots.every(([a, b]) => Math.hypot(px(c.x) - px(a), py(c.y) - py(b)) > R + cw * 0.55))
+  drawAtlas(); drawBack(flat); drawOrbs(); drawStar(); drawDen(); drawCane(); dogArt = drawDog(cw * 6.4, dpr); sleighs = ["#d8c3a4", "#1a1c3a"].map(drawSleigh)
+  live = [...cells.values()].filter((c) => c.gift ? !(content?.dog && c.y < 31.2) : CANES.every(([a, b]) => Math.hypot((px(c.x) - px(a)) * 1.5, py(c.y) - py(b)) > ch * 0.95) && !(c.k === "trunk" && c.y > 30) && spots.every(([a, b]) => Math.hypot(px(c.x) - px(a), py(c.y) - py(b)) > R + cw * 0.55))
   const lit = live.filter((c) => c.bulb)
   for (const c of live) {                                               // which bulbs light this cell, and how strongly
     c.near = []
@@ -100,15 +103,15 @@ function layout() {
     c.orb = spots.map(([a, b], i) => [i, Math.hypot(px(c.x) - px(a), py(c.y) - py(b)) / R]).filter(([, d]) => d < 2.9).map(([i, d]) => [i, (1 - d / 2.9) * 0.75])
   }
   seed = 11
-  flakes = Array.from({ length: Math.round(Math.min(150, 26 + vw * vh / 7000)) }, () => {
-    const z = rnd() ** 1.6; return { x: rnd() * vw, y: rnd() * vh, z, c: z > 0.55 ? "*" : pick("*·."), p: rnd() * 6.3 } }).sort((a, b) => a.z - b.z)
+  flakes = Array.from({ length: Math.round(Math.min(230, 70 + vw * vh / 4600) * thin) }, (_, i) => {   // many small ones far away, a few large and soft up close
+    const z = i % 14 === 0 ? 0.86 + rnd() * 0.14 : rnd() ** 1.7 * 0.8; return { x: rnd() * vw, y: rnd() * vh, z, p: rnd() * 6.3, q: 0.4 + rnd() * 0.5, turn: rnd() * 6.3, star: z > 0.42 && z < 0.8 && rnd() < 0.75 } }).sort((a, b) => a.z - b.z)
   place(); if (calm) requestAnimationFrame(frame)
 }
 function place() {
-  document.querySelectorAll(".light").forEach((b) => { const [x, y] = placeOf(+b.dataset.i); b.style.left = x + "px"; b.style.top = y + "px" })
+  document.querySelectorAll(".light").forEach((b) => { const [x, y] = placeOf(+b.dataset.i); b.style.left = x + "px"; b.style.top = Math.min(y, vh - inset[2] - 25) + "px" })
 }
 const orbAt = (i) => [px(spots[i][0]), py(spots[i][1])], starAt = () => [px(CX), py(TOP) - ch * 0.35 - SR * 0.78]
-const placeOf = (i) => i < 5 ? orbAt(i) : i === 5 ? starAt() : [den.x + den.u * 2, den.y + den.u * 74]
+const placeOf = (i) => i < 5 ? orbAt(i) : i === 5 ? starAt() : i === 7 ? [dogAt()[0], dogAt()[1] - cw * 2] : [den.x + den.u * 2, den.y + den.u * 74]
 
 function drawAtlas() {                                                  // each character in each brightness, once
   slot = { w: Math.ceil(cw * 1.7 * dpr), h: Math.ceil(cw * 2.5 * dpr), at: new Map() }
@@ -128,7 +131,7 @@ function drawBack(flat) {
     if (i % 5 === 0) { stars.push(s); continue }
     g.globalAlpha = 0.2 + rnd() * 0.4; g.fillStyle = "#b9c2ee"; g.font = `${s.z}px ${MONO}`; g.fillText(s.c, s.x, s.y)
   }
-  const mr = flat ? 24 : Math.max(23, Math.min(46, vw * 0.034)); moon = { x: vw * (flat ? 0.6 : vw >= 700 ? 0.2 : 0.17), y: Math.max(mr + 20, vh * (flat ? 0.17 : 0.13)), r: mr }
+  const mr = flat ? 24 : Math.max(23, Math.min(46, vw * 0.034)); moon = { x: vw * (flat ? 0.6 : vw >= 700 ? 0.2 : 0.17), y: Math.max(mr + 20, vh * (flat ? 0.17 : 0.13)) + inset[0], r: mr }
   drawMoon(g)
   // far pines, two depths
   const f = Math.max(6.5, Math.min(cw, 9)), step = f * 1.55
@@ -139,6 +142,7 @@ function drawBack(flat) {
       for (let r = 0; r < n; r++) for (let i = -Math.floor(r * 0.62); i <= Math.floor(r * 0.62); i++) g.fillText(r ? pick("^^*'") : ".", x + i * f, foot - (n - r) * step)
     }
   }
+  const foot = base + ch * 0.95, tall = foot - py(BOTTOM) - ch * 0.62; dancer = { x: px(CX) + tall + Math.max(tall * 0.62, cw * 6), y: foot + tall * 0.07, size: tall * 1.04 }
   drawVillage(g, hill)
   // snow: a soft bank, dense at the lip and thinning out under the words
   g.globalAlpha = 1; g.beginPath(); g.moveTo(0, vh); for (let x = 0; x <= vw + 8; x += 8) g.lineTo(x, hill(x)); g.lineTo(vw + 8, vh); g.closePath()
@@ -163,7 +167,7 @@ function drawMoon(g) {
   g.restore(); g.globalAlpha = 1
 }
 function drawVillage(g, hill) {                                         // small and dim: a place in the distance, with somebody home
-  chimneys = []; const k = Math.max(1, Math.min(1.5, cw / 7.4)), clear = cw * 19.5, mid = px(CX)
+  chimneys = []; const k = Math.max(1, Math.min(1.5, cw / 7.4)), left = cw * 19.5, right = dancer.x - px(CX) + dancer.size * 0.36, mid = px(CX)
   const block = (x, foot, w, h, church) => {
     const top = foot - h, peak = top - w * 0.42; g.globalAlpha = 1
     if (church) {
@@ -179,7 +183,7 @@ function drawVillage(g, hill) {                                         // small
       g.fillStyle = "#ffd46b"; g.fillRect(a - z, b - z * 1.2, z * 2, z * 2.4); g.fillStyle = "#7a4a1c"; g.fillRect(a - 0.4 * k, b - z * 1.2, 0.8 * k, z * 2.4); g.fillRect(a - z, b - 0.4 * k, z * 2, 0.8 * k)
     }
   }
-  for (const side of [-1, 1]) for (let i = 0, d = clear + 15 * k; d < (side < 0 ? mid : vw - mid) + 6 && i < 9; i++) {
+  for (const side of [-1, 1]) for (let i = 0, d = (side < 0 ? left : right) + 15 * k; d < (side < 0 ? mid : vw - mid) + 6 && i < 9; i++) {
     const w = (22 + rnd() * 7) * k, x = mid + side * d; if (d + w * 0.62 > (side < 0 ? mid : vw - mid)) break
     block(x, hill(x) + 3, w, (13 + rnd() * 4) * k, side < 0 ? i === (vw < 700 ? 0 : 1) : i === 4); d += w * 1.45 + rnd() * 10 * k + (i > 1 ? rnd() * 34 * k : 0)
   }
@@ -274,13 +278,42 @@ const orbGlow = [0, 0, 0, 0, 0], ripples = []
 let t0 = null, last = 0, clock = 0
 function glow(kind, x, y, r, a) { if (a > 0.01) { ctx.globalAlpha = Math.min(1, a); ctx.drawImage(halos[kind], x - r, y - r, r * 2, r * 2) } }
 const ripple = (x, y) => { if (!calm) { ripples.push({ x, y, t: clock }); if (ripples.length > 4) ripples.shift() } }
+const puff = (() => { const c = canvas(64, 64), g = c.getContext("2d"), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); for (const [a, b] of [[0, 1], [0.25, 0.85], [0.55, 0.34], [0.8, 0.08], [1, 0]]) r.addColorStop(a, `rgba(236,241,255,${b})`); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return c })()
+const flake = (() => { const c = canvas(72, 72), g = pen(c, 1); g.globalAlpha = 0.5; g.drawImage(puff, 4, 4, 64, 64); g.globalAlpha = 1; g.fillStyle = "#f4f7ff"; g.font = `600 58px ${MONO}`; g.fillText("*", 36, 42); return c })()
 function snow(from, to, t, dt) {
-  ctx.fillStyle = "#e8edff"
+  const wind = Math.sin(t * 0.13) * 7 + Math.sin(t * 0.31 + 2) * 4                                       // one slow breeze for everything
   for (const f of flakes) {
     if (f.z < from || f.z >= to) continue
-    if (!calm) { f.y += dt * (12 + 40 * f.z); f.x += Math.sin(t * 0.6 + f.p) * dt * (5 + 9 * f.z); if (f.y > vh + 10) { f.y = -10; f.x = Math.random() * vw } }
-    ctx.globalAlpha = (0.16 + 0.55 * f.z) * (f.y < back.ground ? 1 : Math.max(0.25, 1 - (f.y - back.ground) / 70)); ctx.font = `${8 + 9 * f.z}px ${MONO}`; ctx.fillText(f.c, f.x, f.y)
+    if (!calm) { f.y += dt * (9 + 30 * f.z); f.x += dt * (wind * (0.3 + f.z) + Math.sin(t * f.q + f.p) * (4 + 11 * f.z)); if (f.y > vh + 24) { f.y = -24; f.x = Math.random() * vw } if (f.x > vw + 24) f.x = -24; else if (f.x < -24) f.x = vw + 24 }
+    const near = f.z > 0.85, r = near ? 9 + (f.z - 0.85) * 60 : f.star ? 4 + f.z * 6 : 1.4 + f.z * 4.4
+    ctx.globalAlpha = (near ? 0.17 : 0.34 + 0.5 * f.z) * (f.y < back.ground ? 1 : Math.max(0.22, 1 - (f.y - back.ground) / 80)) * clamp((vh + 20 - f.y) / 40)
+    if (f.star) { const a = f.turn + (calm ? 0 : t * (f.q - 0.65)), c = Math.cos(a), n = Math.sin(a); ctx.setTransform(dpr * c, dpr * n, -dpr * n, dpr * c, f.x * dpr, f.y * dpr); ctx.drawImage(flake, -r, -r, r * 2, r * 2); ctx.setTransform(dpr, 0, 0, dpr, 0, 0) }
+    else ctx.drawImage(puff, f.x - r, f.y - r, r * 2, r * 2)
   }
+}
+// figures in the snow
+let partnerAt = null, petAt = -99, thin = 1, slow = 0, counted = 0
+const dogAt = () => [px(CX - 16), py(31.5) - ch * 0.42]
+function drawPet(t) {                                                   // behind the present, under the branches
+  if (!content?.dog) return
+  const [x, y] = dogAt(), z = cw * 6.4, a = t - petAt, glad = a < 3, hop = !calm && a < 1.3 ? Math.abs(Math.sin(a * Math.PI * 1.55)) * (1 - a / 1.3) * z * 0.34 : 0, cycle = t % 11, duck = calm || glad ? 0 : smooth((cycle - 9) / 0.5) * (1 - smooth((cycle - 10.3) / 0.5))
+  const tilt = calm ? 0 : glad ? Math.sin(a * 7) * 0.13 * Math.max(0, 1 - a / 3) + 0.1 : Math.sin(t * 0.55) * 0.07
+  ctx.save(); ctx.globalAlpha = 1; ctx.beginPath(); ctx.rect(x - z, y - z * 2, z * 2, z * 2 + 1); ctx.clip(); ctx.translate(x, y + duck * z * 0.62 - hop); ctx.rotate(tilt); ctx.fillStyle = "#e9e5dc"; ctx.fillRect(-z * 0.29, 0, z * 0.58, z * 0.5); ctx.drawImage(dogArt[+glad], -z / 2, -z * 0.94, z, z); ctx.restore()
+}
+function drawGift(a) {
+  if (after && content.more) { ctx.globalCompositeOperation = "lighter"; glow("gold", px(CX - 16), py(31.6), cw * 7, 0.5 + (calm ? 0 : 0.18 * Math.sin(clock * 1.8))); ctx.globalCompositeOperation = "source-over" }
+  const l = px(CX - 18) - cw * 0.5, w = cw * 5, y = py(31.5) - ch * 0.42, h = ch * 1.9; ctx.globalAlpha = a; ctx.fillStyle = "#6e1626"; ctx.fillRect(l, y, w, h); ctx.fillStyle = "#96702a"; ctx.fillRect(l + cw * 2, y, cw, h) }
+function drawDancer(t) {
+  const on = ease((t - BUILD - 0.4) / 1.2); if (on <= 0) return
+  const { x, y, size } = dancer, joined = partnerAt === null ? 0 : calm ? 1 : clamp((t - partnerAt) / 3)
+  ctx.globalCompositeOperation = "lighter"; ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.24); glow("gold", 0, 0, size * 0.75, 0.34 * on); ctx.restore(); ctx.globalCompositeOperation = "source-over"
+  ctx.globalAlpha = 0.35 * on; ctx.fillStyle = "#070a1c"; ctx.beginPath(); ctx.ellipse(x, y, size * 0.2, size * 0.045, 0, 0, 7); ctx.fill(); ctx.globalAlpha = on
+  drawDance(ctx, "scene", x, y, size, dpr, t, joined, calm); ctx.globalAlpha = 1
+}
+function pace(dt) {                                                     // if the phone cannot keep up, thin the snow rather than stutter
+  if (calm || dt > 0.1 || clock < 8 || thin < 0.5) return
+  slow += dt; if (++counted < 120) return
+  if (slow / counted > 0.024) { thin *= 0.6; flakes = flakes.filter((_, i) => i % 5 < 3) } slow = counted = 0
 }
 const sparks = [], shells = []
 let party = -99
@@ -324,12 +357,14 @@ const ray = (() => {                                                     // soft
 function beam(a) { const [x, y] = starAt(), w = den.u * 170; ctx.globalAlpha = a; ctx.drawImage(ray, x - w / 2, y, w, den.foot - y) }
 function frame(now) {
   if (t0 === null) t0 = now
-  const t = calm ? 60 : (now - t0) / 1000, dt = Math.min(0.05, (now - last) / 1000); last = now; clock = t
+  const t = calm ? 60 : (now - t0) / 1000, gone = (now - last) / 1000, dt = Math.min(0.05, gone); last = now; clock = t
+  if ($("game").open && !calm) return requestAnimationFrame(frame)       // the board covers the scene: leave the phone its power
+  pace(gone)
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.drawImage(back, 0, 0)
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.textAlign = "center"; ctx.textBaseline = "middle"
   ctx.fillStyle = "#dfe5ff"
   for (const s of stars) { ctx.globalAlpha = calm ? 0.6 : 0.5 + 0.4 * Math.sin(t * 1.1 + s.p); ctx.font = `${s.z}px ${MONO}`; ctx.fillText(s.c, s.x, s.y) }
-  sleigh(t); smoke(t); snow(0, 0.5, t, dt); fireworks(t, dt)
+  sleigh(t); smoke(t); snow(0, 0.4, t, dt); fireworks(t, dt)
 
   // how bright each bulb is right now: its own rhythm, plus a slow wave along the garland
   const warm = ease((t - LIT) / 1.8), done = opened.size === 5
@@ -350,7 +385,8 @@ function frame(now) {
   ctx.globalCompositeOperation = "source-over"
 
   // characters: they fall into place, flash, then take the light of whatever hangs near them
-  const w = slot.w / dpr, h = slot.h / dpr
+  const w = slot.w / dpr, h = slot.h / dpr, wrapped = ease((t - BUILD - 0.3) / 0.5)
+  if (wrapped > 0) { drawPet(t); drawGift(wrapped) }
   for (const c of live) {
     const age = (t - c.born) / 0.5; if (age <= 0) continue
     const x = px(c.x), y = py(c.y); let v
@@ -371,6 +407,7 @@ function frame(now) {
     ctx.globalAlpha = home; ctx.drawImage(denArt, den.x, den.y, 200 * den.u, 104 * den.u)
     ctx.globalCompositeOperation = "lighter"; glow("star", mx, my, den.u * 70, holy * (0.24 + 0.08 * breath + (done ? 0.1 : 0))); glow("star", mx - den.u * 4, my - den.u * 3, den.u * 24, holy * (0.1 + 0.1 * breath)); ctx.globalCompositeOperation = "source-over"
   }
+  drawDancer(t)
   // star
   const s = ease((t - LIT + 0.5) / 0.9), beat = calm ? 0.6 : 0.5 + 0.5 * Math.sin(t * 1.5), [sx, sy] = starAt()
   if (s > 0) {
@@ -389,7 +426,7 @@ function frame(now) {
     ctx.globalCompositeOperation = "lighter"; glow(gold ? "gold" : "red", x, y, R * 2.7, orbGlow[i] * 0.85); ctx.globalCompositeOperation = "source-over"
     ctx.globalAlpha = a; ctx.drawImage(orbs[i][+gold], x - z / 2, y - z / 2, z, z)
   }
-  snow(0.5, 2, t, dt)
+  snow(0.4, 2, t, dt)
   ctx.globalAlpha = 1
   if (t > NAMED + 1.4) ready()
   if (t > WORDS) greet()
@@ -398,7 +435,7 @@ function frame(now) {
 
 // ---------- words, lights, cards ----------
 const opened = new Set()
-let content = window.CONTENT || null, isReady = false, greeted = false, wanted = null, shown = 0
+let isReady = false, greeted = false, wanted = null, shown = 0
 function hint(s) { $("hint").textContent = s; $("hint").classList.add("on") }
 function greet() {
   if (greeted) return; greeted = true
@@ -414,28 +451,67 @@ function addLight(i, label) {
   const b = document.createElement("button"); b.type = "button"; b.className = "light"; b.dataset.i = i
   b.setAttribute("aria-label", label); b.onclick = () => open(i); $("lights").append(b)
 }
-function ready() { if (isReady) return; isReady = true; [...NAME].forEach((c, i) => addLight(i, `Light ${i + 1} of 5, letter ${c}`)); addLight(6, "The manger"); layout() }
+function ready() { if (isReady) return; isReady = true; [...NAME].forEach((c, i) => addLight(i, `Light ${i + 1} of 5, letter ${c}`)); addLight(6, "The manger"); layout(); if (content) unlocked() }
+function daysTo(s) {                                                    // whole days on the viewer’s own calendar, or null
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ""); if (!m) return null
+  const d = new Date(+m[1], m[2] - 1, +m[3]), n = new Date(); if (d.getMonth() !== m[2] - 1 || d.getDate() !== +m[3]) return null
+  return Math.round((d - new Date(n.getFullYear(), n.getMonth(), n.getDate())) / 864e5)
+}
+function countdown() {
+  const n = daysTo(content?.visit), w = content?.visitLines || {}, line = n === null ? "" : n < 0 ? w.past : n === 0 ? w.today : n === 1 ? w.tomorrow : w.days
+  $("visit").textContent = (line || "").replace("{n}", n); $("visit").hidden = !line
+}
+let hushed = 0, kept = ""
+function whisper(line) {                                                // a line that comes and goes, then the hint returns
+  if (hushed) clearTimeout(hushed); else kept = $("hint").textContent
+  hint(line); hushed = setTimeout(() => { hushed = 0; if ($("hint").textContent === line) hint(kept) }, 5000)
+}
+function unlocked() {                                                   // extras that only exist in the opened content
+  countdown()
+  if (content.dog && !document.querySelector('[data-i="7"]')) addLight(7, content.dog.name)
+  vw = 0; layout()
+}
+function pet() { petAt = clock; whisper(content.dog.line); if (calm) { petAt = 60; requestAnimationFrame(frame) } }
+function bringPartner(line) { won = line; if (calm) partnerAt = 0 }
+let won = null, owed = false, after = false                             // after: the final note has been read
+function finale() { celebrate(); if (content.done && !after) whisper(content.done) }
+addEventListener("pointerdown", () => document.documentElement.classList.add("touch"), true)       // focus rings are for keyboards
+addEventListener("keydown", () => document.documentElement.classList.remove("touch"), true)
+addEventListener("visibilitychange", () => { if (!document.hidden) countdown() })
 const MANGER = { title: "Unto us a child is born", text: "For unto you is born this day in the city of David a Saviour, which is Christ the Lord.\n\nLuke 2:11" }
 function open(i) {
+  if (i === 7) return pet()
   if (!content && i !== 6) { wanted = i; $("gate-error").textContent = ""; $("gate").showModal(); return }
   const c = i === 6 ? MANGER : i < 5 ? content.letters[i] : content.final
   if (i < 5) opened.add(i)
   $("card-mark").replaceChildren(...[...NAME].map((l, j) => { const s = document.createElement("span"); s.textContent = l
     s.className = (opened.has(j) ? "on" : "") + (j === i ? " now" : ""); return s }))
-  $("card-mark").hidden = i === 6; shown = i; $("card-title").textContent = c.title; $("card-text").textContent = c.text
+  if (content?.tiles?.length === 5) $("card-mark").replaceChildren(...content.tiles.map((e, j) => {      // her name again, as a row of tiles
+    const s = document.createElement("span"), add = (tag, v) => { const x = document.createElement(tag); x.textContent = v; s.append(x) }
+    s.className = "tile" + (e.real ? "" : " made") + (opened.has(j) ? " on" : "") + (j === i ? " now" : ""); add("small", e.number); add("b", e.symbol); if (j === i) add("i", e.name); return s }))
+  $("card-mark").hidden = i === 6; shown = i; $("card-title").textContent = c.title; $("card-text").textContent = c.text.replace(/-(?=\w)/g, "-\u2060")        // hyphenated words stay in one piece
+  $("card-play").hidden = !c.game; if (c.game) $("card-play").textContent = c.game.play
   const img = $("card-photo"); img.hidden = !c.photo; if (c.photo) { img.src = c.photo; img.alt = c.alt || "" } else img.removeAttribute("src")
-  $("card").showModal(); $("card").scrollTop = 0; if (calm) requestAnimationFrame(frame)
+  $("card").showModal(); $("card").scrollTop = 0
+  $("card-extra").hidden = !(ART[c.art] || c.line); $("card-extra").className = c.art || ""; $("card-line").textContent = c.line || ""; showArt($("card-art"), c.art); if (calm) requestAnimationFrame(frame)
 }
 $("card").addEventListener("close", () => {
-  const left = 5 - opened.size; ripple(...placeOf(shown)); if (calm) requestAnimationFrame(frame)
+  let later = false; const left = 5 - opened.size; ripple(...placeOf(shown)); if (calm) requestAnimationFrame(frame)
   if (shown === 6) return
-  if (!left && (shown === 5 || !document.querySelector('[data-i="5"]'))) celebrate()
+  if (!left && (shown === 5 || !document.querySelector('[data-i="5"]'))) { if ($("game").open) owed = true; else later = true }
   if (left) hint(left === 1 ? "One letter left" : `${left} letters left`)
-  else { hint(shown === 5 ? "" : "Now touch the star"); if (!document.querySelector('[data-i="5"]')) { addLight(5, "The star"); layout() } }
+  else { if (shown === 5) after = true; hint(after ? content.more || "" : "Now touch the star"); if (!document.querySelector('[data-i="5"]')) { addLight(5, "The star"); layout() } }
+  if (later) finale()
+})
+$("card-play").onclick = () => { const g = content.letters[shown].game; $("card").close(); begin(g) }
+$("game").addEventListener("close", () => {
+  if (won) { if (partnerAt === null || calm) partnerAt = calm ? 0 : clock; whisper(won) }
+  if (won) { celebrate(); if (owed && content.done) setTimeout(() => whisper(content.done), 5200) } else if (owed) finale()
+  won = null; owed = false; if (calm) requestAnimationFrame(frame)
 })
 $("card-next").onclick = () => $("card").close()
 document.querySelectorAll(".close").forEach((b) => (b.onclick = () => b.closest("dialog").close()))
-document.querySelectorAll("dialog").forEach((d) => d.addEventListener("click", (e) => { if (e.target === d) d.close() }))
+document.querySelectorAll("dialog").forEach((d) => d.addEventListener("click", (e) => { if (e.target === d && d.id !== "game") d.close() }))
 
 // ---------- the secret word: content is AES-GCM encrypted in content.js (see seal.mjs) ----------
 const bytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
@@ -446,7 +522,7 @@ $("gate-form").onsubmit = async (e) => {
     const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(word), "PBKDF2", false, ["deriveKey"])
     const key = await crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: bytes(s.salt), iterations: s.n }, base, { name: "AES-GCM", length: 256 }, false, ["decrypt"])
     content = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes(s.iv) }, key, bytes(s.data))))
-    $("gate").close(); open(wanted)
+    unlocked(); $("gate").close(); open(wanted)
   } catch { $("gate-error").textContent = "That’s not it. Try again." }
 }
 if (window.SEALED && window.SEALED.hint) $("gate-hint").textContent = window.SEALED.hint
@@ -476,4 +552,4 @@ $("music").onclick = () => {
   $("music").setAttribute("aria-pressed", on); $("music").textContent = on ? "music on" : "music off"
 }
 addEventListener("pointerdown", (e) => { if (!e.target.closest("button, dialog")) ripple(e.clientX, e.clientY) })
-addEventListener("resize", layout); layout(); requestAnimationFrame(frame)
+addEventListener("resize", () => { layout(); if (calm) requestAnimationFrame(frame) }); layout(); requestAnimationFrame(frame)
