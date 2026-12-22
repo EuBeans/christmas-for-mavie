@@ -26,7 +26,7 @@
   <h2 id="card-title"></h2>
   <img id="card-photo" alt="" hidden>
   <p id="card-text"></p>
-  <button id="card-next" type="button">Back to the tree</button>
+  <div class="row"><button id="card-next" type="button">Back to the tree</button><i class="holly" aria-hidden="true"></i></div>
 </dialog>
 
 <dialog id="gate" aria-labelledby="gate-title">
@@ -36,7 +36,7 @@
     <label for="secret" id="gate-hint">What’s the secret word?</label>
     <input id="secret" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" required>
     <p id="gate-error" role="alert"></p>
-    <button type="submit">Open</button>
+    <div class="row"><button type="submit">Open</button><i class="holly" aria-hidden="true"></i></div>
   </form>
 </dialog>
 <script src="content.js"></script>

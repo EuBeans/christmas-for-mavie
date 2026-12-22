@@ -16,6 +16,7 @@ h1.typing::after { content: "_"; position: absolute; color: var(--gold); }
 #hint { margin-top: .45rem; min-height: 1.5em; font-size: .9375rem; color: var(--mist); opacity: 0; transition: opacity .8s; text-shadow: 0 0 8px var(--night); }
 #hint.on { opacity: 1; }
 
+.light[data-i="6"] { width: 72px; margin-left: -36px; border-radius: 12px; }
 .light { position: absolute; width: 48px; height: 48px; margin: -24px 0 0 -24px; border: 0; padding: 0; border-radius: 50%; background: none; cursor: pointer; }
 :focus-visible { outline: 2px solid var(--snow); outline-offset: 2px; }
 
@@ -28,13 +29,14 @@ h1.typing::after { content: "_"; position: absolute; color: var(--gold); }
 
 dialog { margin: auto; width: min(29rem, calc(100vw - 1.75rem)); max-height: calc(100dvh - 2.5rem); overflow: auto; border: 0; padding: 2.4rem 1.6rem .8rem; background: var(--panel); color: var(--snow); box-shadow: 0 20px 60px rgb(0 0 0 / .6); }
 /* a garland along the top and bottom of the card */
-dialog::before, dialog::after { content: "o~~~o~~~o~~~o~~~o~~~o~~~o~~~o~~~o~~~o~~~o~~~o~~~o~~~o~~~o~~~o"; position: absolute; left: 0; right: 0; top: .5rem; overflow: hidden; white-space: nowrap; text-align: center; font-size: .8125rem; line-height: 1; color: var(--gold); opacity: .75; pointer-events: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); display: flex; justify-content: center; }
-dialog::after { position: static; margin: 1.1rem -1.6rem 0; }
+dialog::before, dialog::after { content: "o~~~o~~~o~~~o~~~o~~~o~~~o~~~o~~~o~~~o~~~o~~~o~~~o~~~o~~~o~~~o"; position: absolute; left: 0; right: 0; top: .5rem; overflow: hidden; white-space: nowrap; text-align: left; font-size: .8125rem; line-height: 1; color: transparent; background: repeating-linear-gradient(90deg, #ff5a55 0 1ch, #c79a3c 1ch 4ch, #ffd257 4ch 5ch, #c79a3c 5ch 8ch, #6bb6ff 8ch 9ch, #c79a3c 9ch 12ch, #ffd257 12ch 13ch, #c79a3c 13ch 16ch); -webkit-background-clip: text; background-clip: text; pointer-events: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); }
+dialog::after { display: block; position: static; margin: 1.1rem -1.6rem 0; }
 dialog::backdrop { background: rgb(4 5 14 / .72); }
 dialog[open] { animation: rise .45s cubic-bezier(.2, .8, .2, 1); }
 @keyframes rise { from { opacity: 0; transform: translateY(18px); } }
 .close { position: absolute; top: 1.5rem; right: .5rem; z-index: 1; width: 44px; height: 44px; border: 0; background: none; color: var(--mist); font-size: 1.4rem; line-height: 1; cursor: pointer; }
 #card-mark { display: flex; gap: .7rem; font-weight: 700; font-size: 1.125rem; line-height: 44px; height: 44px; margin-top: -.4rem; color: #46508a; }
+#card-mark[hidden] { display: none; }
 #card-mark .on { color: var(--gold); }
 #card-mark .now { font-size: 2.4rem; text-shadow: 0 0 20px rgb(255 181 46 / .8); }
 h2 { font-weight: 700; font-size: 1.25rem; line-height: 1.35; margin: 1rem 0 .7rem; text-wrap: balance; }
@@ -42,12 +44,14 @@ h2 { font-weight: 700; font-size: 1.25rem; line-height: 1.35; margin: 1rem 0 .7r
 #card-photo[hidden] { display: none; }
 #card-text { font-size: 1rem; line-height: 1.7; color: #dbe1fb; white-space: pre-line; text-wrap: pretty; overflow-wrap: break-word; }
 #card-next, #gate-form button { margin-top: 1.2rem; margin-left: -.4rem; padding: 0 .4rem; font-weight: 700; font-size: 1rem; color: var(--gold); }
+.row { display: flex; align-items: flex-end; justify-content: space-between; }
+.holly { flex: none; width: 4.2rem; height: 3rem; background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 84 60'%3E%3Cg stroke='%230f4a2c' stroke-width='1.5' stroke-linejoin='round'%3E%3Cpath fill='%232aa553' d='M42 38Q36 34 36 27Q29 28 25 21Q18 23 14 15Q9 15 3 9Q4 17 8 20Q7 28 14 31Q15 38 23 38Q30 43 42 38z'/%3E%3Cpath fill='%2323884a' d='M42 38Q48 34 48 27Q55 28 59 21Q66 23 70 15Q75 15 81 9Q80 17 76 20Q77 28 70 31Q69 38 61 38Q54 43 42 38z'/%3E%3Cpath fill='none' stroke='%239be0a8' d='M39 36Q24 32 9 14M45 36Q60 32 75 14'/%3E%3C/g%3E%3Cg fill='%23ef3a40'%3E%3Ccircle cx='36' cy='42' r='6.5'/%3E%3Ccircle cx='48' cy='42' r='6.5'/%3E%3Ccircle cx='42' cy='51' r='6.5'/%3E%3C/g%3E%3Cg fill='%23ffd0c4'%3E%3Ccircle cx='34' cy='40' r='1.7'/%3E%3Ccircle cx='46' cy='40' r='1.7'/%3E%3Ccircle cx='40' cy='49' r='1.7'/%3E%3C/g%3E%3C/svg%3E"); }
 #gate-form h2 { margin-top: .2rem; }
 #gate label { display: block; color: var(--mist); font-size: 1rem; line-height: 1.5; }
 #secret { margin-top: .9rem; width: 100%; height: 48px; padding: 0 .2rem; border: 0; border-bottom: 2px solid var(--gold); border-radius: 0; background: none; color: var(--snow); font: 1.25rem var(--mono); }
 #gate-error { min-height: 1.4em; margin-top: .6rem; color: #ff8e8a; font-size: .9375rem; }
 @media (min-width: 700px) { #hint, #music { font-size: 1.0625rem; } .words { bottom: calc(env(safe-area-inset-bottom) + 4.2rem); } }
 @media (max-height: 520px) {
-  .words { bottom: auto; top: 38%; left: 52%; } h1 { font-size: clamp(1rem, 3.1vw, 1.6rem); } #music { left: 76%; }
+  .words { bottom: auto; top: 38%; left: 52%; } h1 { font-size: clamp(1rem, 3.1vw, 1.6rem); } #music { left: 76%; bottom: auto; top: 60%; }
 }
 @media (prefers-reduced-motion: reduce) { dialog[open] { animation: none; } #hint { transition: none; } }

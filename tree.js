@@ -8,12 +8,14 @@ const calm = matchMedia("(prefers-reduced-motion: reduce)").matches
 const MONO = 'ui-monospace, "SF Mono", Menlo, "DejaVu Sans Mono", Consolas, monospace'
 const RAMP = {                                                          // unlit -> lit -> brightest
   pine: ["#1f8a48", "#3cc266", "#d6f08c"], dark: ["#125232", "#25854a", "#a3cf6a"], frost: ["#a9b8e2", "#f1f4ff", "#fffbe6"],
-  wire: ["#6e5220", "#c79a3c", "#ffe9a6"], gold: ["#7d5c1c", "#ffcb45", "#fff4c4"], red: ["#7c1d28", "#ff4b48", "#ffc3a6"],
+  wire: ["#6e5220", "#c79a3c", "#ffe9a6"], gold: ["#7d5c1c", "#ffcb45", "#fff4c4"], red: ["#7c1d28", "#ff4b48", "#ffc3a6"], blue: ["#23497f", "#5fb0ff", "#dcf0ff"],
   trunk: ["#6d4526", "#a9713c", "#e0a665"], wrap: ["#b02a36", "#e2454a", "#ff8d78"], ribbon: ["#a87f2c", "#f0c04c", "#fff0b8"], paper: ["#7488cc", "#b4c3f5", "#f1f4ff"]
 }
 const LEVELS = 14
 const half = (y) => (y - TOP) * 1.05
 const clamp = (v) => Math.max(0, Math.min(1, v)), ease = (v) => 1 - (1 - clamp(v)) ** 3
+
+const CANES = [[0.5, 14.4], [-0.5, 18.3], [0.52, 23.3], [-0.52, 26.9]].map(([s, y]) => [CX + s * half(y), y])
 
 let seed = 25                                                           // same tree every visit
 const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
@@ -42,23 +44,21 @@ for (let n = 0; n < 5; n++) {
     const [fx, fy] = strand(n, (i / 400) * Math.PI), x = Math.round(fx), y = Math.round(fy)
     if (seen.has(x)) continue
     seen.add(x); const bulb = seen.size % 3 === 2, at = LIT + n * 0.26 + (i / 400) * 0.5
-    set(x, y, bulb ? "o" : "~", bulb ? "gold" : "wire", bulb ? { dy: fy - y, bulb: true, at, wave: n * 2.2 + i / 90 } : { dy: fy - y })
+    set(x, y, bulb ? "o" : "~", bulb ? ["gold", "red", "gold", "blue"][((seen.size - 2) / 3 + n) % 4] : "wire", bulb ? { dy: fy - y, bulb: true, at, wave: n * 2.2 + i / 90 } : { dy: fy - y })
   }
 }
 for (let tries = 0, n = 0; tries < 900 && n < 30; tries++) {            // baubles, kept apart from everything else that shines
   const y = TOP + 3 + Math.floor(Math.sqrt(rnd()) * (BOTTOM - TOP - 2)), h = Math.floor(half(y)), x = CX - h + Math.floor(rnd() * (2 * h + 1))
-  let ok = y <= BOTTOM && spots.every(([a, b]) => Math.hypot(x - a, (y - b) * 1.9) > 5)
+  let ok = y <= BOTTOM && spots.every(([a, b]) => Math.hypot(x - a, (y - b) * 1.9) > 5) && CANES.every(([a, b]) => Math.hypot(x - a, (y - b) * 1.9) > 3.6)
   for (const c of cells.values()) if (c.bulb && Math.hypot(c.x - x, (c.y - y) * 1.9) < (c.g === "O" ? 4.6 : 2)) { ok = false; break }
-  if (ok) { set(x, y, "O", n++ % 3 ? "red" : "gold", { bulb: true, at: LIT + 0.3 + rnd() * 1.4 }) }
+  if (ok) { set(x, y, "O", ["red", "gold", "red", "blue"][n++ % 4], { bulb: true, at: LIT + 0.3 + rnd() * 1.4 }) }
 }
 for (let y = BOTTOM + 1; y <= GROUND; y++) for (let x = CX - 2; x <= CX + 2; x++) set(x, y, "#", "trunk")
 const present = (x0, y0, rows) => rows.forEach((r, j) => [...r].forEach((g, i) => {
   if (g === " ") return
-  const k = "\\/o+".includes(g) ? "ribbon" : g === "#" ? "wrap" : "paper"; set(x0 + i, y0 + j, g, k, { gift: true }) }))
-present(CX - 14, 29, ["  \\o/  ", "###+###", "+++++++", "###+###"])
-present(CX - 6, 30, ["\\o/", "%+%", "%+%"])
-present(CX + 5, 30, [" \\o/ ", "%%+%%", "%%+%%"])
-present(CX + 12, 30, ["\\o/", "#+#", "#+#"])
+  const k = "\\/o+".includes(g) ? "ribbon" : g === "#" ? "wrap" : "paper"; set(x0 + i, y0 + j, g, k, { gift: true, dy: 0.5 }) }))
+present(CX - 18, 30, [" \\o/ ", "##+##", "##+##"])
+present(CX + 14, 30, [" \\o/ ", "%%+%%", "%%+%%"])
 for (const c of cells.values()) {
   c.y += c.dy || 0                                                      // the garland hangs in a smooth curve, off the grid
   c.born = c.gift ? BUILD + 0.15 + rnd() * 0.4 : (Math.max(0, c.y - TOP) / 29) * (BUILD - 0.5) + rnd() * 0.45
@@ -69,7 +69,7 @@ const bulbs = [...cells.values()].filter((c) => c.bulb)
 // ---------- layout: everything that does not move is drawn once ----------
 const cv = $("scene"), ctx = cv.getContext("2d", { alpha: false })
 const canvas = (w, h) => { const c = document.createElement("canvas"); c.width = Math.ceil(w); c.height = Math.ceil(h); return c }
-let vw = 0, vh = 0, dpr, cw, ch, ox, oy, R, SR, back, atlas, slot, live = [], stars = [], flakes = [], orbs = [], starArt
+let vw = 0, vh = 0, dpr, cw, ch, ox, oy, R, SR, back, atlas, slot, live = [], stars = [], flakes = [], orbs = [], starArt, moon, den, denArt, caneArt, sleighs, chimneys = []
 const px = (x) => ox + (x + 0.5) * cw, py = (y) => oy + (y + 0.5) * ch
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
 const mix = (a, b, v) => { const p = rgb(a), q = rgb(b); return `rgb(${p.map((c, i) => Math.round(c + (q[i] - c) * v))})` }
@@ -79,20 +79,20 @@ function halo(color) {                                                  // smoot
   for (let i = 0; i <= 10; i++) r.addColorStop(i / 10, `rgba(${a},${b},${d},${(1 - i / 10) ** 2.6})`)
   g.fillStyle = r; g.fillRect(0, 0, 128, 128); return c
 }
-const halos = { gold: halo("#ffb52e"), red: halo("#ff3b3b"), star: halo("#ffd98a") }
+const halos = { gold: halo("#ffb52e"), red: halo("#ff3b3b"), blue: halo("#3b8dff"), star: halo("#ffd98a") }
 function pen(c, scale = dpr) { const g = c.getContext("2d"); g.setTransform(scale, 0, 0, scale, 0, 0); g.textAlign = "center"; g.textBaseline = "middle"; return g }
 
 function layout() {
   if (innerWidth === vw && innerHeight === vh) return place()
   dpr = Math.min(devicePixelRatio || 1, 2.5); vw = innerWidth; vh = innerHeight; cv.width = vw * dpr; cv.height = vh * dpr
-  const flat = vh <= 520, words = flat ? 14 : vw >= 700 ? 176 : 164, top = flat ? 10 : 22, rows = 36.4
+  const flat = vh <= 520, words = flat ? 14 : vw >= 700 ? 184 : 176, top = flat ? 10 : 22, rows = 36.4
   const room = (vh - words - top) / rows, wide = flat ? vw * 0.52 : vw
   cw = Math.min((wide - 12) / 53.5, room / 1.55); ch = Math.min(room, cw * 2.15)
   ox = (flat ? vw * 0.27 : vw / 2) - (CX + 0.5) * cw
   oy = top + (vh - words - top - ch * rows) * 0.6 + ch * 2.4
   R = Math.max(14.5, cw * 2.55); SR = Math.max(27, cw * 4.1)
-  drawAtlas(); drawBack(flat); drawOrbs(); drawStar()
-  live = [...cells.values()].filter((c) => c.gift || spots.every(([a, b]) => Math.hypot(px(c.x) - px(a), py(c.y) - py(b)) > R + cw * 0.55))
+  drawAtlas(); drawBack(flat); drawOrbs(); drawStar(); drawDen(); drawCane(); sleighs = ["#d8c3a4", "#1a1c3a"].map(drawSleigh)
+  live = [...cells.values()].filter((c) => c.gift || CANES.every(([a, b]) => Math.hypot((px(c.x) - px(a)) * 1.5, py(c.y) - py(b)) > ch * 0.95) && !(c.k === "trunk" && c.y > 30) && spots.every(([a, b]) => Math.hypot(px(c.x) - px(a), py(c.y) - py(b)) > R + cw * 0.55))
   const lit = live.filter((c) => c.bulb)
   for (const c of live) {                                               // which bulbs light this cell, and how strongly
     c.near = []
@@ -105,9 +105,10 @@ function layout() {
   place(); if (calm) requestAnimationFrame(frame)
 }
 function place() {
-  document.querySelectorAll(".light").forEach((b) => { const [x, y] = b.dataset.i < 5 ? orbAt(+b.dataset.i) : starAt(); b.style.left = x + "px"; b.style.top = y + "px" })
+  document.querySelectorAll(".light").forEach((b) => { const [x, y] = placeOf(+b.dataset.i); b.style.left = x + "px"; b.style.top = y + "px" })
 }
 const orbAt = (i) => [px(spots[i][0]), py(spots[i][1])], starAt = () => [px(CX), py(TOP) - ch * 0.35 - SR * 0.78]
+const placeOf = (i) => i < 5 ? orbAt(i) : i === 5 ? starAt() : [den.x + den.u * 2, den.y + den.u * 74]
 
 function drawAtlas() {                                                  // each character in each brightness, once
   slot = { w: Math.ceil(cw * 1.7 * dpr), h: Math.ceil(cw * 2.5 * dpr), at: new Map() }
@@ -127,6 +128,8 @@ function drawBack(flat) {
     if (i % 5 === 0) { stars.push(s); continue }
     g.globalAlpha = 0.2 + rnd() * 0.4; g.fillStyle = "#b9c2ee"; g.font = `${s.z}px ${MONO}`; g.fillText(s.c, s.x, s.y)
   }
+  const mr = flat ? 24 : Math.max(23, Math.min(46, vw * 0.034)); moon = { x: vw * (flat ? 0.6 : vw >= 700 ? 0.2 : 0.17), y: Math.max(mr + 20, vh * (flat ? 0.17 : 0.13)), r: mr }
+  drawMoon(g)
   // far pines, two depths
   const f = Math.max(6.5, Math.min(cw, 9)), step = f * 1.55
   for (const [col, tall, gap] of [["#17284d", 9, 9], ["#1b3a52", 6, 13]]) {
@@ -136,6 +139,7 @@ function drawBack(flat) {
       for (let r = 0; r < n; r++) for (let i = -Math.floor(r * 0.62); i <= Math.floor(r * 0.62); i++) g.fillText(r ? pick("^^*'") : ".", x + i * f, foot - (n - r) * step)
     }
   }
+  drawVillage(g, hill)
   // snow: a soft bank, dense at the lip and thinning out under the words
   g.globalAlpha = 1; g.beginPath(); g.moveTo(0, vh); for (let x = 0; x <= vw + 8; x += 8) g.lineTo(x, hill(x)); g.lineTo(vw + 8, vh); g.closePath()
   const bank = g.createLinearGradient(0, base, 0, Math.max(vh, base + 60)); bank.addColorStop(0, "#26315f"); bank.addColorStop(0.35, "#18204a"); bank.addColorStop(1, "#0d1230")
@@ -147,7 +151,90 @@ function drawBack(flat) {
     g.globalAlpha = r === 0 ? 0.95 : 0.12 + 0.62 * (1 - d) ** 3; g.fillStyle = r < 2 ? "#e9eeff" : "#aebbe9"
     g.fillText(r === 0 ? pick("*o**.") : pick(".:*'."), x, hill(x) + r * line)
   }
+  den = { foot: base + ch * 0.95 }
   back.pool = [px(CX), base + ch * 0.6]; back.ground = flat ? vh : base
+}
+function drawMoon(g) {
+  const { x, y, r } = moon; g.globalAlpha = 0.34; g.drawImage(halo("#b9c8ff"), x - r * 3.2, y - r * 3.2, r * 6.4, r * 6.4); g.globalAlpha = 1
+  const f = g.createRadialGradient(x - r * 0.4, y - r * 0.4, r * 0.1, x, y, r); f.addColorStop(0, "#f4f1e2"); f.addColorStop(1, "#b4b9d6")
+  g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.clip(); g.fillStyle = f; g.fillRect(x - r, y - r, r * 2, r * 2)
+  const s = r / 6; g.font = `600 ${s / 0.6}px ${MONO}`; g.fillStyle = "#8088b4"
+  for (let j = -r; j <= r; j += s * 1.4) for (let i = -r; i <= r; i += s) { const sea = Math.hypot(i - r * 0.25, j + r * 0.2) < r * 0.42 || Math.hypot(i + r * 0.4, j - r * 0.4) < r * 0.3; g.globalAlpha = sea ? 0.6 : 0.2; g.fillText(sea ? pick("%o") : pick(".:"), x + i, y + j) }
+  g.restore(); g.globalAlpha = 1
+}
+function drawVillage(g, hill) {                                         // small and dim: a place in the distance, with somebody home
+  chimneys = []; const k = Math.max(1, Math.min(1.5, cw / 7.4)), clear = cw * 19.5, mid = px(CX)
+  const block = (x, foot, w, h, church) => {
+    const top = foot - h, peak = top - w * 0.42; g.globalAlpha = 1
+    if (church) {
+      g.fillStyle = "#2c2a55"; g.fillRect(x - w * 0.17, peak - h * 0.5, w * 0.34, h); g.beginPath(); g.moveTo(x - w * 0.24, peak - h * 0.48); g.lineTo(x, peak - h * 1.15); g.lineTo(x + w * 0.24, peak - h * 0.48); g.fillStyle = "#56386a"; g.fill()
+      g.strokeStyle = "#ffd98a"; g.lineWidth = 1.2 * k; g.beginPath(); g.moveTo(x, peak - h * 1.15); g.lineTo(x, peak - h * 1.5); g.moveTo(x - 2 * k, peak - h * 1.38); g.lineTo(x + 2 * k, peak - h * 1.38); g.stroke()
+    } else { g.fillStyle = "#4a3558"; g.fillRect(x + w * 0.18, peak - 1, w * 0.15, w * 0.34); chimneys.push({ x: x + w * 0.255, y: peak - 4 * k, k, p: rnd() * 6 }) }
+    g.fillStyle = "#332c58"; g.fillRect(x - w / 2, top, w, h + 6)
+    g.fillStyle = "#56386a"; g.beginPath(); g.moveTo(x - w * 0.62, top + 1); g.lineTo(x, peak); g.lineTo(x + w * 0.62, top + 1); g.fill()
+    g.fillStyle = "#dfe6ff"; g.font = `700 ${6.4 * k}px ${MONO}`                  // snow along the roof
+    const n = Math.round(w / (3.4 * k)); for (let i = 0; i <= n; i++) { const q = i / n * 2 - 1; g.fillText("*", x + q * w * 0.62, top + 1 - (1 - Math.abs(q)) * w * 0.42) }
+    for (const q of church ? [0] : [-0.24, 0.24]) {
+      const a = x + q * w, b = foot - h * 0.5, z = 3.1 * k; g.globalCompositeOperation = "lighter"; g.globalAlpha = 0.5; g.drawImage(halos.gold, a - z * 3, b - z * 3, z * 6, z * 6); g.globalCompositeOperation = "source-over"; g.globalAlpha = 1
+      g.fillStyle = "#ffd46b"; g.fillRect(a - z, b - z * 1.2, z * 2, z * 2.4); g.fillStyle = "#7a4a1c"; g.fillRect(a - 0.4 * k, b - z * 1.2, 0.8 * k, z * 2.4); g.fillRect(a - z, b - 0.4 * k, z * 2, 0.8 * k)
+    }
+  }
+  for (const side of [-1, 1]) for (let i = 0, d = clear + 15 * k; d < (side < 0 ? mid : vw - mid) + 6 && i < 9; i++) {
+    const w = (22 + rnd() * 7) * k, x = mid + side * d; if (d + w * 0.62 > (side < 0 ? mid : vw - mid)) break
+    block(x, hill(x) + 3, w, (13 + rnd() * 4) * k, side < 0 ? i === (vw < 700 ? 0 : 1) : i === 4); d += w * 1.45 + rnd() * 10 * k + (i > 1 ? rnd() * 34 * k : 0)
+  }
+}
+const texture = (g, w, h, f, set, color, a) => {                       // characters laid over whatever is already painted
+  g.globalCompositeOperation = "source-atop"; g.globalAlpha = a; g.fillStyle = color; g.font = `700 ${f / 0.6}px ${MONO}`
+  for (let y = f / 2; y < h; y += f * 1.25) for (let x = f / 2; x < w; x += f) g.fillText(pick(set), x, y)
+  g.globalCompositeOperation = "source-over"; g.globalAlpha = 1
+}
+function drawDen() {                                                    // the stable, drawn on a board 200 wide and 100 high
+  const top = py(BOTTOM) + ch * 0.62, u = (den.foot - top) / 100; den = { ...den, u, x: px(CX) - 100 * u, y: top }
+  const layer = (paint, f, set, color, a) => { const c = canvas(200 * u * dpr, 104 * u * dpr), g = pen(c, dpr * u); g.lineCap = g.lineJoin = "round"; paint(g); if (set) texture(g, 200, 104, f, set, color, a); return c }
+  const line = (g, color, w, ...p) => { g.strokeStyle = color; g.lineWidth = w; g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.stroke() }
+  const dot = (g, color, x, y, a, b = a, turn = 0) => { g.fillStyle = color; g.beginPath(); g.ellipse(x, y, a, b, turn, 0, 7); g.fill() }
+  const shape = (g, color, d) => { g.fillStyle = color; g.fill(new Path2D(d)) }
+  const nimbus = (g, x, y, r) => { dot(g, "rgba(255,214,110,.35)", x, y, r); g.strokeStyle = "#ffdc82"; g.lineWidth = 1.3; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke() }
+  seed = 31
+  const wall = layer((g) => { const w = g.createRadialGradient(102, 74, 4, 102, 74, 88); w.addColorStop(0, "#b5742c"); w.addColorStop(0.45, "#633617"); w.addColorStop(1, "#23130f"); g.fillStyle = w; g.fill(new Path2D("M20 101V46L100 10L180 46V101Z")) }, 6, "|:|.", "#ffcf87", 0.16)
+  const wood = layer((g) => { for (const x of [21, 179]) line(g, "#8a5a30", 7, x, 45, x, 100); line(g, "#a06a38", 9, 6, 52, 100, 9, 194, 52) }, 5, "#=", "#e9b877", 0.55)
+  const robes = layer((g) => {
+    shape(g, "#3565c4", "M38 101C42 84 46 74 52 65C55 58 62 54 69 58C75 62 76 70 78 78L86 101Z")                 // Mary, kneeling
+    shape(g, "#5b8be6", "M50 74C48 60 53 46 64 45C73 45 76 52 74 58C70 64 66 72 62 84C57 84 52 80 50 74Z")
+    shape(g, "#85512a", "M124 101C126 82 127 66 133 56C138 50 149 50 153 57C159 70 160 86 161 101Z")               // Joseph
+    shape(g, "#b98549", "M131 58C128 44 134 33 143 33C153 33 157 44 154 60C150 66 148 76 147 86C142 82 136 70 131 58Z")
+  }, 4.4, "%&:", "#ffffff", 0.17)
+  const still = canvas(200 * u * dpr, 104 * u * dpr), g = pen(still, dpr * u); g.lineCap = g.lineJoin = "round"
+  const lay = (c) => { g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(c, 0, 0); g.setTransform(dpr * u, 0, 0, dpr * u, 0, 0) }
+  lay(wall); nimbus(g, 66, 54, 12); nimbus(g, 141, 43, 12); lay(robes)
+  dot(g, "#eebf94", 69, 56, 5.2, 6, 0.3); line(g, "#5b8be6", 5, 66, 74, 79, 75); dot(g, "#eebf94", 81, 74.5, 2.6)
+  dot(g, "#5a3518", 136.5, 50, 5.2, 6, -0.2); dot(g, "#e3ad7e", 136.5, 45, 5, 5.2); line(g, "#b98549", 5, 138, 70, 124, 73); dot(g, "#e3ad7e", 122.5, 73, 2.6)
+  line(g, "#c08a4c", 2.4, 166, 36, 166, 100)
+  line(g, "#8a5a30", 3.4, 90, 100, 113, 84); line(g, "#8a5a30", 3.4, 114, 100, 91, 84)                                // manger, straw, child
+  for (let i = 0; i < 30; i++) { const x = 84 + rnd() * 36, y = 81 + rnd() * 4; line(g, pick(["#ffd970", "#e0a93c", "#fff0ae"]), 1.2, x, y, x + (rnd() - 0.5) * 10, y - 3 - rnd() * 5) }
+  shape(g, "#a06a38", "M82 82H122L116 93H88Z"); line(g, "#c98f50", 1.2, 85, 87, 119, 87)
+  nimbus(g, 93, 74, 8.5); dot(g, "#fffaf0", 106, 78, 13, 5.6, 0.06); line(g, "#d9cdb8", 1, 102, 73.5, 105, 83); line(g, "#d9cdb8", 1, 109, 74, 112, 82.5); dot(g, "#f0b98c", 93.5, 75, 5.2); line(g, "#7a4a2c", 0.9, 91, 75.4, 92.4, 75.8); line(g, "#7a4a2c", 0.9, 95, 75.8, 96.4, 75.4)
+  lay(wood); g.fillStyle = "#f3f6ff"; g.font = `700 9px ${MONO}`
+  for (let i = 0; i <= 34; i++) { const x = 4 + i * 192 / 34; g.fillText(i % 5 ? "*" : "o", x, 5 + Math.abs(x - 100) * 0.457) }
+  denArt = still
+}
+function drawCane() {
+  const h = ch * 1.75, w = h * 0.62, t = h * 0.17; caneArt = canvas(w * dpr, h * dpr); caneArt.w = w; caneArt.h = h; const g = pen(caneArt), m = w * 0.62, r = w * 0.27, x = m + r - t * 0.1
+  const path = () => { g.beginPath(); g.moveTo(x - t * 0.2, h - t * 0.6); g.lineTo(x - t * 0.2, r + t * 0.7); g.arc(x - t * 0.2 - r, r + t * 0.7, r, 0, Math.PI, true); g.stroke() }
+  g.lineCap = "round"; g.strokeStyle = "#fff4ee"; g.lineWidth = t; path(); g.lineCap = "butt"; g.strokeStyle = "#ef2f3c"; g.setLineDash([t * 0.75, t * 0.75]); path()
+}
+function drawSleigh(color) {
+  const k = moon.r / 26, w = 120, h = 34, c = canvas(w * k * dpr, h * k * dpr), g = pen(c, dpr * k); c.w = w * k; c.h = h * k
+  g.fillStyle = g.strokeStyle = color; g.lineCap = g.lineJoin = "round"; const l = (t, d) => { g.lineWidth = t; g.stroke(new Path2D(d)) }
+  g.fill(new Path2D("M4 12C3 20 6 25 12 25H25C30 25 32 21 31 16C27 19 22 18 18 17C12 17 8 16 4 12Z")); l(1.2, "M4 30H29C34 30 36 27 34 24M10 25V30M24 25V30")
+  g.fill(new Path2D("M4 14C3 7 7 3 11 6C14 8 14 13 13 17Z")); g.beginPath(); g.arc(20, 8, 3, 0, 7); g.fill(); g.fill(new Path2D("M15 18C15 11 25 10 25 18Z")); l(1.6, "M20 5L16 3")
+  l(0.7, "M24 14C40 12 60 14 104 12")
+  for (const [i, x] of [48, 73, 98].entries()) {
+    const y = 15 - i * 1.4; g.beginPath(); g.ellipse(x, y, 7, 3.3, -0.1, 0, 7); g.fill(); l(2.6, `M${x + 5} ${y - 1}L${x + 9} ${y - 6}`); l(2.4, `M${x + 9} ${y - 6.4}L${x + 12.5} ${y - 5.2}`)
+    l(0.9, `M${x + 8} ${y - 8}L${x + 5} ${y - 13}M${x + 6.6} ${y - 10.6}L${x + 9} ${y - 13}M${x - 7} ${y - 1}L${x - 9} ${y - 3}`); l(1.3, `M${x + 5} ${y + 2}L${x + 10} ${y + 5}L${x + 8} ${y + 9}M${x + 3} ${y + 2}L${x + 6} ${y + 9}M${x - 4} ${y + 2}L${x - 9} ${y + 6}L${x - 12} ${y + 5}M${x - 5} ${y + 2}L${x - 6} ${y + 8}`)
+  }
+  g.fillStyle = "#ff4b48"; g.beginPath(); g.arc(111.3, 7.4, 1.5, 0, 7); g.fill(); return c
 }
 function drawOrbs() {                                                   // one ornament per letter: red, and gold once opened
   const size = R * 2.6, f = R / 4.2
@@ -195,6 +282,46 @@ function snow(from, to, t, dt) {
     ctx.globalAlpha = (0.16 + 0.55 * f.z) * (f.y < back.ground ? 1 : Math.max(0.25, 1 - (f.y - back.ground) / 70)); ctx.font = `${8 + 9 * f.z}px ${MONO}`; ctx.fillText(f.c, f.x, f.y)
   }
 }
+const sparks = [], shells = []
+let party = -99
+function celebrate() {                                                  // her name is complete: fireworks behind the tree
+  if (calm) return
+  party = clock; const [, sy] = starAt(), low = py(14)
+  for (let i = 0; i < 9; i++) shells.push({ at: clock + 0.15 + i * 0.42, x: vw * (i % 2 ? 0.86 - Math.random() * 0.2 : 0.14 + Math.random() * 0.2), y: sy + Math.random() * (low - sy) * 0.8, k: ["gold", "red", "blue", "frost"][i % 4] })
+}
+function fireworks(t, dt) {
+  while (shells.length && shells[0].at <= t) {
+    const s = shells.shift(), n = 34, v = Math.min(150, vw * 0.26); sparks.push({ x: s.x, y: s.y, vx: 0, vy: 0, born: t, life: 0.5, flash: s.k === "frost" ? "star" : s.k })
+    for (let i = 0; i < n; i++) { const a = i / n * 6.283, q = v * (i % 2 ? 1 : 0.62) * (0.9 + Math.random() * 0.2); sparks.push({ x: s.x, y: s.y, vx: Math.cos(a) * q, vy: Math.sin(a) * q, born: t, life: 1.3 + Math.random() * 0.7, c: i % 2 ? "*" : "+", col: RAMP[s.k][i % 3 ? 1 : 2] }) }
+  }
+  ctx.font = `700 ${Math.max(11, cw * 1.5)}px ${MONO}`
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const p = sparks[i], a = (t - p.born) / p.life; if (a >= 1) { sparks.splice(i, 1); continue }
+    if (p.flash) { ctx.globalCompositeOperation = "lighter"; glow(p.flash, p.x, p.y, 90, (1 - a) * 0.8); ctx.globalCompositeOperation = "source-over"; continue }
+    const drag = Math.exp(-2.1 * dt); p.vx *= drag; p.vy = p.vy * drag + 34 * dt; p.x += p.vx * dt; p.y += p.vy * dt
+    ctx.globalAlpha = (1 - a) ** 0.8; ctx.fillStyle = p.col; ctx.fillText(a > 0.7 ? "." : p.c, p.x, p.y)
+  }
+}
+function sleigh(t) {                                                    // crosses the moon every so often
+  const every = 32, run = 13, first = 8.5, u = calm ? 0 : ((t - first) % every) / run; if (!calm && (t < first || u > 1)) return
+  const a = sleighs[0], x = calm ? moon.x + a.w * 0.08 : -a.w + u * (vw + a.w * 2.4), y = moon.y + moon.r * 0.1 - Math.sin((x - moon.x) / vw * 2.4) * moon.r * 0.7 + (calm ? 0 : Math.sin(t * 2.1) * 1.6), l = x - a.w / 2, m = y - a.h / 2
+  ctx.globalAlpha = 0.9; ctx.drawImage(a, l, m, a.w, a.h)
+  ctx.save(); ctx.beginPath(); ctx.arc(moon.x, moon.y, moon.r, 0, 7); ctx.clip(); ctx.globalAlpha = 1; ctx.drawImage(sleighs[1], l, m, a.w, a.h); ctx.restore()
+  if (!calm) { ctx.fillStyle = "#ffdf8f"; ctx.font = `11px ${MONO}`; for (let i = 0; i < 12; i++) { ctx.globalAlpha = (1 - i / 12) * (0.35 + 0.45 * Math.sin(t * 7 + i * 2.3) ** 2); ctx.fillText(i % 3 ? "." : "*", l - 3 - i * 8, y + a.h * 0.25 + Math.sin(i * 1.7) * 4 + i * 0.6) } }
+}
+function smoke(t) {
+  ctx.fillStyle = "#c3c9ea"
+  for (const c of chimneys) for (let i = 0; i < 4; i++) { const a = ((calm ? 2 : t * 0.16) + i / 4 + c.p) % 1; ctx.globalAlpha = 0.5 * Math.sin(a * Math.PI); ctx.font = `${(5 + a * 5) * c.k}px ${MONO}`; ctx.fillText(i % 2 ? ")" : "(", c.x + Math.sin(a * 5 + c.p) * 2.4 * c.k + a * 5 * c.k, c.y - a * 24 * c.k) }
+}
+const ray = (() => {                                                     // soft-edged cone of light, faint where it passes through the tree
+  const w = 96, h = 192, c = canvas(w, h), g = c.getContext("2d"), d = g.createImageData(w, h)
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const v = y / h, u = (x + 0.5 - w / 2) / (w / 2) / (0.07 + 0.93 * v), i = (y * w + x) * 4
+    d.data.set([255, 216, 136, 255 * Math.exp(-u * u * 5) * (0.1 + 0.3 * (1 - v) ** 4 + 0.34 * clamp((v - 0.72) / 0.28)) * clamp(1.0 - (Math.abs(u) - 0.75) * 4)], i)
+  }
+  g.putImageData(d, 0, 0); return c
+})()
+function beam(a) { const [x, y] = starAt(), w = den.u * 170; ctx.globalAlpha = a; ctx.drawImage(ray, x - w / 2, y, w, den.foot - y) }
 function frame(now) {
   if (t0 === null) t0 = now
   const t = calm ? 60 : (now - t0) / 1000, dt = Math.min(0.05, (now - last) / 1000); last = now; clock = t
@@ -202,19 +329,21 @@ function frame(now) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.textAlign = "center"; ctx.textBaseline = "middle"
   ctx.fillStyle = "#dfe5ff"
   for (const s of stars) { ctx.globalAlpha = calm ? 0.6 : 0.5 + 0.4 * Math.sin(t * 1.1 + s.p); ctx.font = `${s.z}px ${MONO}`; ctx.fillText(s.c, s.x, s.y) }
-  snow(0, 0.5, t, dt)
+  sleigh(t); smoke(t); snow(0, 0.5, t, dt); fireworks(t, dt)
 
   // how bright each bulb is right now: its own rhythm, plus a slow wave along the garland
   const warm = ease((t - LIT) / 1.8), done = opened.size === 5
   for (const b of bulbs) {
     const on = ease((t - b.at) / 0.45), flash = Math.max(0, 1 - Math.abs(t - b.at - 0.2) / 0.45)
     const own = calm ? 0.72 : 0.5 + 0.5 * Math.sin(t * b.speed + b.phase), v = b.wave !== undefined && !calm ? 0.55 * own + 0.45 * (0.5 + 0.5 * Math.sin(t * 1.6 - b.wave)) : own
-    b.shine = on * Math.min(1, 0.26 + 0.74 * v * v * (3 - 2 * v) + flash * 0.5 + (done ? 0.12 : 0))
+    b.shine = on * Math.min(1, 0.26 + 0.74 * v * v * (3 - 2 * v) + flash * 0.5 + (done ? 0.12 : 0) + (t - party < 5 ? (1 - (t - party) / 5) * (0.5 + 0.5 * Math.sin(t * 9 - b.y * 0.9)) : 0))
   }
   for (let i = 0; i < 5; i++) { const a = ease((t - NAMED - i * 0.24) / 0.6), p = calm ? 0.6 : 0.5 + 0.5 * Math.sin(t * 1.9 - i * 0.9); orbGlow[i] = a * (opened.has(i) ? 0.95 : 0.4 + 0.35 * p) }
   while (ripples.length && t - ripples[0].t > 2.2) ripples.shift()
 
+  const holy = ease((t - NAMED - 0.6) / 1.8)
   ctx.globalCompositeOperation = "lighter"
+  beam(holy * (done ? 1 : 0.6))
   glow("gold", px(CX), py(19), cw * 38, 0.13 * warm)
   ctx.save(); ctx.translate(...back.pool); ctx.scale(1, 0.2); glow("gold", 0, 0, cw * 34, 0.42 * warm); ctx.restore()
   for (const b of bulbs) glow(b.k, px(b.x), py(b.y), cw * (b.g === "O" ? 3.6 : 3), b.shine * 0.42)
@@ -234,6 +363,14 @@ function frame(now) {
     ctx.drawImage(atlas, Math.min(LEVELS - 1, Math.max(0, Math.round(v * (LEVELS - 1)))) * slot.w, slot.at.get(c.g + c.k), slot.w, slot.h, x - w / 2, y - h / 2 - fall, w, h)
   }
 
+  for (const [i, [a, b]] of CANES.entries()) { const on = ease((t - LIT - i * 0.2) / 0.6); if (on > 0) { ctx.save(); ctx.globalAlpha = on; ctx.translate(px(a), py(b) - ch * 0.8); ctx.rotate((i % 2 ? -1 : 1) * (0.1 + (calm ? 0 : 0.05 * Math.sin(t * 1.3 + i * 2)))); if (i % 2) ctx.scale(-1, 1); ctx.drawImage(caneArt, -caneArt.w / 2, 0, caneArt.w, caneArt.h); ctx.restore() } }
+  // the stable, and the light in it
+  const home = ease((t - BUILD) / 1.2)
+  if (home > 0) {
+    const [mx, my] = [den.x + den.u * 98, den.y + den.u * 77], breath = calm ? 0.6 : 0.5 + 0.5 * Math.sin(t * 1.1)
+    ctx.globalAlpha = home; ctx.drawImage(denArt, den.x, den.y, 200 * den.u, 104 * den.u)
+    ctx.globalCompositeOperation = "lighter"; glow("star", mx, my, den.u * 70, holy * (0.24 + 0.08 * breath + (done ? 0.1 : 0))); glow("star", mx - den.u * 4, my - den.u * 3, den.u * 24, holy * (0.1 + 0.1 * breath)); ctx.globalCompositeOperation = "source-over"
+  }
   // star
   const s = ease((t - LIT + 0.5) / 0.9), beat = calm ? 0.6 : 0.5 + 0.5 * Math.sin(t * 1.5), [sx, sy] = starAt()
   if (s > 0) {
@@ -277,19 +414,22 @@ function addLight(i, label) {
   const b = document.createElement("button"); b.type = "button"; b.className = "light"; b.dataset.i = i
   b.setAttribute("aria-label", label); b.onclick = () => open(i); $("lights").append(b)
 }
-function ready() { if (isReady) return; isReady = true; [...NAME].forEach((c, i) => addLight(i, `Light ${i + 1} of 5, letter ${c}`)); layout() }
+function ready() { if (isReady) return; isReady = true; [...NAME].forEach((c, i) => addLight(i, `Light ${i + 1} of 5, letter ${c}`)); addLight(6, "The manger"); layout() }
+const MANGER = { title: "Unto us a child is born", text: "For unto you is born this day in the city of David a Saviour, which is Christ the Lord.\n\nLuke 2:11" }
 function open(i) {
-  if (!content) { wanted = i; $("gate-error").textContent = ""; $("gate").showModal(); return }
-  const c = i < 5 ? content.letters[i] : content.final
+  if (!content && i !== 6) { wanted = i; $("gate-error").textContent = ""; $("gate").showModal(); return }
+  const c = i === 6 ? MANGER : i < 5 ? content.letters[i] : content.final
   if (i < 5) opened.add(i)
   $("card-mark").replaceChildren(...[...NAME].map((l, j) => { const s = document.createElement("span"); s.textContent = l
     s.className = (opened.has(j) ? "on" : "") + (j === i ? " now" : ""); return s }))
-  shown = i; $("card-title").textContent = c.title; $("card-text").textContent = c.text
+  $("card-mark").hidden = i === 6; shown = i; $("card-title").textContent = c.title; $("card-text").textContent = c.text
   const img = $("card-photo"); img.hidden = !c.photo; if (c.photo) { img.src = c.photo; img.alt = c.alt || "" } else img.removeAttribute("src")
   $("card").showModal(); $("card").scrollTop = 0; if (calm) requestAnimationFrame(frame)
 }
 $("card").addEventListener("close", () => {
-  const left = 5 - opened.size; ripple(...(shown < 5 ? orbAt(shown) : starAt())); if (calm) requestAnimationFrame(frame)
+  const left = 5 - opened.size; ripple(...placeOf(shown)); if (calm) requestAnimationFrame(frame)
+  if (shown === 6) return
+  if (!left && (shown === 5 || !document.querySelector('[data-i="5"]'))) celebrate()
   if (left) hint(left === 1 ? "One letter left" : `${left} letters left`)
   else { hint(shown === 5 ? "" : "Now touch the star"); if (!document.querySelector('[data-i="5"]')) { addLight(5, "The star"); layout() } }
 })
