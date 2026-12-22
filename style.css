@@ -77,16 +77,17 @@ h2 { font-weight: 700; font-size: 1.25rem; line-height: 1.35; margin: 1rem 0 .7r
 .play { display: grid; grid-template-columns: minmax(0, 1fr); gap: .45rem; justify-items: center; }
 .top { width: 100%; padding-right: 2.6rem; }
 .score { font-weight: 700; color: var(--gold); } .score b { display: inline-block; min-width: 2ch; } .score span { margin-left: 1rem; color: #6bb6ff; }
-#game-note { font-size: .875rem; line-height: 1.45; color: var(--mist); }
+#game-note, #game-rounds { font-size: .875rem; line-height: 1.45; color: var(--mist); } #game-rounds { color: var(--snow); }
 #board { width: min(100%, calc(100dvh - 19.5rem - var(--top) - var(--bottom))); min-width: 13rem; aspect-ratio: 1; touch-action: none; cursor: pointer; background: #090c20; box-shadow: 0 0 0 1px #2b3566; }
 #held { position: fixed; left: 0; top: 0; z-index: 5; pointer-events: none; filter: drop-shadow(0 8px 10px rgb(0 0 0 / .6)); } #held[hidden] { display: none; }
 #game-say { min-height: 1.5em; font-size: .9375rem; line-height: 1.5; color: var(--snow); text-align: center; }
 #tray { display: grid; grid-template-columns: repeat(4, 1fr); gap: .25rem; width: 100%; }
 #tray button { height: 46px; padding: 0; border: 1px solid transparent; background: #121838; cursor: pointer; touch-action: none; display: grid; place-items: center; }
-#tray span { white-space: pre; font: 700 13px/15px var(--mono); color: var(--gold); text-align: left; }
+#tray span { display: grid; gap: 2px; } #tray i { width: 12px; height: 12px; } #tray i.on { background: linear-gradient(135deg, #ffcf52, #a8761c); }
+.tools #place, .tools #turn { min-width: 7rem; } #place { background: var(--gold); color: #14172e; } #place::before, #place::after { content: none; } #place:disabled { background: #242a52; color: var(--dim); }
 #tray button[aria-pressed="true"] { border-color: var(--gold); background: #242a52; }
 #tray button:disabled { opacity: .38; cursor: default; } #tray button.used { visibility: hidden; }
-.tools, .after { display: flex; justify-content: space-around; width: 100%; } .after { display: none; }
+.tools, .after { display: flex; justify-content: space-around; width: 100%; } .tools { margin-top: .3rem; } .after { display: none; }
 .ended #tray, .ended .tools { display: none; } .ended .after { display: flex; }
 .ended #game-say { font-size: 1.25rem; font-weight: 700; color: var(--gold); margin-top: .4rem; }
 #stage { width: 100%; height: min(17rem, 46dvh); } #stage[hidden] { display: none; } .won #board { display: none; }
@@ -106,4 +107,4 @@ h2 { font-weight: 700; font-size: 1.25rem; line-height: 1.35; margin: 1rem 0 .7r
   #board, #stage { grid-area: b; } #board { width: min(calc(100dvh - 4.4rem - var(--bottom)), 20rem); min-width: 0; } #stage { width: 21rem; height: calc(100dvh - 5rem); }
 }
 @media (prefers-reduced-motion: reduce) { dialog[open] { animation: none; } #hint { transition: none; } }
-@media (max-width: 359px) { .tools .act, .after .act { font-size: .875rem; padding: 0 .1rem; } #game-note { font-size: .8125rem; } }
+@media (max-width: 359px) { .tools .act, .after .act { font-size: .875rem; padding: 0 .1rem; } #game-note, #game-rounds { font-size: .8125rem; } }
