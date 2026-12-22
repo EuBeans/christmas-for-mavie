@@ -526,6 +526,11 @@ $("gate-form").onsubmit = async (e) => {
   } catch { $("gate-error").textContent = "That’s not it. Try again." }
 }
 if (window.SEALED && window.SEALED.hint) $("gate-hint").textContent = window.SEALED.hint
+if (window.SEALED?.letters) {                                              // one line per letter of the answer
+  const box = $("secret"), n = window.SEALED.letters
+  box.className = "slots"; box.style.setProperty("--n", n); box.setAttribute("aria-description", `${n} letters`)
+  box.addEventListener("input", (e) => { if (e.isComposing) return; const v = [...box.value.replace(/\s/g, "")].slice(0, n).join(""); if (v !== box.value) box.value = v; $("gate-error").textContent = "" })
+}
 
 // ---------- music box: "Silent Night" (1818, public domain), synthesised here ----------
 const TUNE = "G4 3 A4 1 G4 2 E4 6 G4 3 A4 1 G4 2 E4 6 D5 4 D5 2 B4 6 C5 4 C5 2 G4 6 A4 4 A4 2 C5 3 B4 1 A4 2 G4 3 A4 1 G4 2 E4 6 A4 4 A4 2 C5 3 B4 1 A4 2 G4 3 A4 1 G4 2 E4 6 D5 4 D5 2 F5 3 D5 1 B4 2 C5 6 E5 6 C5 3 G4 1 E4 2 G4 3 F4 1 D4 2 C4 12".split(" ")

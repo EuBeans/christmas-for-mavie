@@ -63,6 +63,8 @@ h2 { font-weight: 700; font-size: 1.25rem; line-height: 1.35; margin: 1rem 0 .7r
 #gate-form h2 { margin-top: .2rem; }
 #gate label { display: block; color: var(--mist); font-size: 1rem; line-height: 1.5; }
 #secret { margin-top: .9rem; width: 100%; height: 48px; padding: 0 .2rem; border: 0; border-bottom: 2px solid var(--gold); border-radius: 0; background: none; color: var(--snow); font: 1.25rem var(--mono); }
+#secret.slots { display: block; width: calc(var(--n) * 1.8ch + 1ch); max-width: 100%; padding: 0; text-indent: .15ch; letter-spacing: .8ch; text-transform: uppercase; font-size: 1.5rem; font-weight: 700; border: 0; outline: 0; caret-color: var(--gold);
+  background: repeating-linear-gradient(90deg, var(--gold) 0 1.3ch, transparent 1.3ch 1.8ch) 0 100% / calc(var(--n) * 1.8ch) 3px no-repeat; }
 #gate-error { min-height: 1.4em; margin-top: .6rem; color: #ff8e8a; font-size: .9375rem; }
 
 #card-play { display: block; margin: 1rem 0 0 -.4rem; padding: 0 .4rem; font-weight: 700; font-size: 1rem; color: #ff8f8a; }

@@ -17,5 +17,5 @@ const base = await crypto.subtle.importKey("raw", enc.encode(word), "PBKDF2", fa
 const key = await crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt, iterations: n }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt"])
 const b = (u) => Buffer.from(u).toString("base64")
 const data = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, enc.encode(JSON.stringify(c)))
-writeFileSync("content.js", "window.SEALED = " + JSON.stringify({ n, salt: b(salt), iv: b(iv), data: b(data), hint: process.argv[2] || "" }) + "\n")
+writeFileSync("content.js", "window.SEALED = " + JSON.stringify({ n, salt: b(salt), iv: b(iv), data: b(data), hint: process.argv[2] || "", ...(/\s/.test(word) || word.length > 14 ? {} : { letters: [...word].length }) }) + "\n")
 console.log("sealed: content.js is safe to publish")
