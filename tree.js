@@ -539,17 +539,25 @@ function pluck(f, at, vol, len) {
     o.connect(g).connect(out); o.start(at); o.stop(at + len)
   }
 }
-function play() {
+function play() {                                                        // queues one round; the audio clock says when the next is due, so a pause never doubles it
+  if (ac.currentTime < due - 1) return
   const beat = 0.27, at = ac.currentTime + 0.1; let n = 0
   for (let i = 0; i < TUNE.length; i += 2) { pluck(hz(TUNE[i]) * 2, at + n * beat, 0.16, 2.2); n += +TUNE[i + 1] }
   BASS.forEach((b, i) => { pluck(hz(b) * 2, at + i * 6 * beat, 0.07, 2.4); pluck(hz(b) * 3, at + (i * 6 + 2) * beat, 0.035, 1.8); pluck(hz(b) * 4, at + (i * 6 + 4) * beat, 0.035, 1.8) })
-  timer = setTimeout(play, (n * beat + 1.5) * 1000)
+  due = at + n * beat + 2.4
+}
+let music = true, due = 0                                                // on by default; browsers keep a page silent until the first tap or key
+function sound() {
+  if (!music || document.hidden) return
+  if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = 0.8; out.connect(ac.destination); due = 0; play(); timer = setInterval(play, 500) }
+  if (ac.state !== "running") ac.resume().catch(() => {})
 }
 $("music").onclick = () => {
-  const on = $("music").getAttribute("aria-pressed") !== "true"
-  if (on) { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = 0.8; out.connect(ac.destination); play() }
-  else { clearTimeout(timer); ac.close(); ac = null }
-  $("music").setAttribute("aria-pressed", on); $("music").textContent = on ? "music on" : "music off"
+  music = !music
+  if (music) sound(); else if (ac) { clearInterval(timer); ac.close(); ac = null }
+  $("music").setAttribute("aria-pressed", music); $("music").textContent = music ? "music on" : "music off"
 }
+for (const n of ["touchend", "click", "keydown"]) addEventListener(n, (e) => { if (!e.target.closest?.("#music")) sound() }, { capture: true, passive: true })
+addEventListener("visibilitychange", () => { if (document.hidden) ac?.suspend().catch(() => {}); else if (ac) sound() })
 addEventListener("pointerdown", (e) => { if (!e.target.closest("button, dialog")) ripple(e.clientX, e.clientY) })
 addEventListener("resize", () => { layout(); if (calm) requestAnimationFrame(frame) }); layout(); requestAnimationFrame(frame)
