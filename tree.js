@@ -552,17 +552,23 @@ function play() {                                                        // queu
   due = at + n * beat + 2.4
 }
 let music = true, due = 0                                                // on by default; browsers keep a page silent until the first tap or key
-function sound() {
+let stuck = false
+function silence() { if (ac) { clearInterval(timer); ac.close().catch(() => {}); ac = null } stuck = false }
+function sound(tap) {
   if (!music || document.hidden) return
-  if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = 0.8; out.connect(ac.destination); due = 0; play(); timer = setInterval(play, 500) }
-  if (ac.state !== "running") ac.resume().catch(() => {})
+  if (tap && stuck && ac.state !== "running") silence()                  // iPhones can leave audio stopped for good after a call or a switch of app: start afresh
+  if (!ac) {
+    try { if (navigator.audioSession) navigator.audioSession.type = "playback" } catch {}      // heard even with the ring switch on silent
+    ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = 0.8; out.connect(ac.destination); due = 0; play(); timer = setInterval(play, 500)
+  }
+  if (ac.state !== "running") { const was = ac; ac.resume().catch(() => {}); setTimeout(() => { if (ac === was) stuck = ac.state !== "running" }, 400) }
 }
 $("music").onclick = () => {
   music = !music
-  if (music) sound(); else if (ac) { clearInterval(timer); ac.close(); ac = null }
+  if (music) sound(true); else silence()
   $("music").setAttribute("aria-pressed", music); $("music").textContent = music ? "music on" : "music off"
 }
-for (const n of ["touchend", "click", "keydown"]) addEventListener(n, (e) => { if (!e.target.closest?.("#music")) sound() }, { capture: true, passive: true })
+for (const n of ["touchend", "click", "keydown"]) addEventListener(n, (e) => { if (!e.target.closest?.("#music")) sound(true) }, { capture: true, passive: true })
 addEventListener("visibilitychange", () => { if (document.hidden) ac?.suspend().catch(() => {}); else if (ac) sound() })
 addEventListener("pointerdown", (e) => { if (!e.target.closest("button, dialog")) ripple(e.clientX, e.clientY) })
 addEventListener("resize", () => { layout(); if (calm) requestAnimationFrame(frame) }); layout(); requestAnimationFrame(frame)
