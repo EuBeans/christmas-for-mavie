@@ -110,4 +110,7 @@ h2 { font-weight: 700; font-size: 1.25rem; line-height: 1.35; margin: 1rem 0 .7r
 }
 @media (prefers-reduced-motion: reduce) { dialog[open] { animation: none; } #hint { transition: none; } }
 @media (max-width: 359px) { .tools .act, .after .act { font-size: .875rem; padding: 0 .1rem; } #game-note { font-size: .6875rem; } #game-say { font-size: .875rem; } .score { font-size: .875rem; } .score span + span { margin-left: 0; } .top { padding-right: 1.8rem; } #card-next { font-size: .9375rem; } .holly { width: 3.2rem; } }
-@media (max-height: 700px) and (min-height: 521px) { #card-photos img { height: 32dvh; } #card-photos img.whole { height: 36dvh; } #card-text { line-height: 1.55; } dialog { padding-top: 2rem; } }
+/* a photo and a drawing on one card share the height */
+#card-photos:not([hidden]) ~ .glass #card-art { width: 66px; }
+@media (min-height: 521px) { #card-photos:has(~ .glass) img.whole { height: min(22rem, 33dvh); } }
+@media (max-height: 700px) and (min-height: 521px) { #card-photos img { height: 32dvh; } #card-photos img.whole { height: 36dvh; } #card-photos:has(~ .glass) img.whole { height: 26dvh; } #card-text { line-height: 1.55; } dialog { padding-top: 2rem; } }
