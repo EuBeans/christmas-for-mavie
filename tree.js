@@ -6,7 +6,7 @@ const CX = 30, TOP = 3, BOTTOM = 28, GROUND = 32
 const NAME = "MAVIE", HANG = [0.02, -0.44, 0.44, -0.46, 0.42]           // where each letter hangs, share of the half-width
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches
 const MONO = 'ui-monospace, "SF Mono", Menlo, "DejaVu Sans Mono", Consolas, monospace'
-let content = window.CONTENT || null                                     // null until the secret word opens it
+let content = null                                     // null until the secret word opens it
 const RAMP = {                                                          // unlit -> lit -> brightest
   pine: ["#1f8a48", "#3cc266", "#d6f08c"], dark: ["#125232", "#25854a", "#a3cf6a"], frost: ["#a9b8e2", "#f1f4ff", "#fffbe6"],
   wire: ["#6e5220", "#c79a3c", "#ffe9a6"], gold: ["#7d5c1c", "#ffcb45", "#fff4c4"], red: ["#7c1d28", "#ff4b48", "#ffc3a6"], blue: ["#23497f", "#5fb0ff", "#dcf0ff"],
@@ -292,7 +292,7 @@ function snow(from, to, t, dt) {
   }
 }
 // figures in the snow
-let partnerAt = null, petAt = -99, thin = 1, slow = 0, counted = 0
+let petAt = -99, thin = 1, slow = 0, counted = 0
 const dogAt = () => [px(CX - 16), py(31.5) - ch * 0.42]
 function drawPet(t) {                                                   // behind the present, under the branches
   if (!content?.dog) return
@@ -305,10 +305,10 @@ function drawGift(a) {
   const l = px(CX - 18) - cw * 0.5, w = cw * 5, y = py(31.5) - ch * 0.42, h = ch * 1.9; ctx.globalAlpha = a; ctx.fillStyle = "#6e1626"; ctx.fillRect(l, y, w, h); ctx.fillStyle = "#96702a"; ctx.fillRect(l + cw * 2, y, cw, h) }
 function drawDancer(t) {
   const on = ease((t - BUILD - 0.4) / 1.2); if (on <= 0) return
-  const { x, y, size } = dancer, joined = partnerAt === null ? 0 : calm ? 1 : clamp((t - partnerAt) / 3)
+  const { x, y, size } = dancer
   ctx.globalCompositeOperation = "lighter"; ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.24); glow("gold", 0, 0, size * 0.75, 0.34 * on); ctx.restore(); ctx.globalCompositeOperation = "source-over"
   ctx.globalAlpha = 0.35 * on; ctx.fillStyle = "#070a1c"; ctx.beginPath(); ctx.ellipse(x, y, size * 0.2, size * 0.045, 0, 0, 7); ctx.fill(); ctx.globalAlpha = on
-  drawDance(ctx, "scene", x, y, size, dpr, t, joined, calm); ctx.globalAlpha = 1
+  drawDance(ctx, x, y, size, dpr, t, calm); ctx.globalAlpha = 1
 }
 function pace(dt) {                                                     // if the phone cannot keep up, thin the snow rather than stutter
   if (calm || dt > 0.1 || clock < 8 || thin < 0.5) return
@@ -435,8 +435,8 @@ function frame(now) {
 
 // ---------- words, lights, cards ----------
 const opened = new Set()
-let isReady = false, greeted = false, wanted = null, shown = 0
-function hint(s) { $("hint").textContent = s; $("hint").classList.add("on") }
+let hushed = 0, isReady = false, greeted = false, wanted = null, shown = 0
+function hint(s, passing) { if (!passing) { clearTimeout(hushed); hushed = 0 } $("hint").textContent = s; $("hint").classList.add("on") }
 function greet() {
   if (greeted) return; greeted = true
   const el = $("greeting"), full = "Merry Christmas, Mavie"; let n = calm ? full.length : 1
@@ -444,7 +444,7 @@ function greet() {
   const tick = () => { const at = full.length - NAME.length; el.textContent = full.slice(0, Math.min(n, at))
     if (n > at) { const b = document.createElement("b"); b.textContent = full.slice(at, n); el.append(b) }
     if (n++ < full.length) return setTimeout(tick, 85)
-    el.classList.remove("typing"); if (!opened.size) hint("Tap the letters on the tree") }
+    el.classList.remove("typing"); progress() }
   tick()
 }
 function addLight(i, label) {
@@ -461,10 +461,15 @@ function countdown() {
   const n = daysTo(content?.visit), w = content?.visitLines || {}, line = n === null ? "" : n < 0 ? w.past : n === 0 ? w.today : n === 1 ? w.tomorrow : w.days
   $("visit").textContent = (line || "").replace("{n}", n); $("visit").hidden = !line
 }
-let hushed = 0, kept = ""
+let kept = ""
 function whisper(line) {                                                // a line that comes and goes, then the hint returns
-  if (hushed) clearTimeout(hushed); else kept = $("hint").textContent
-  hint(line); hushed = setTimeout(() => { hushed = 0; if ($("hint").textContent === line) hint(kept) }, 5000)
+  if (!hushed) kept = $("hint").textContent
+  clearTimeout(hushed); hint(line, true); hushed = setTimeout(() => { hushed = 0; hint(kept) }, 5000)
+}
+function progress() {                                                   // what is left to open; the star lights up after the last letter
+  const left = 5 - opened.size
+  if (left) return hint(left === 5 ? "Tap the letters on the tree" : left === 1 ? "One letter left" : `${left} letters left`)
+  hint(after ? content.more || "" : "Now touch the star"); if (!document.querySelector('[data-i="5"]')) { addLight(5, "The star"); layout() }
 }
 function unlocked() {                                                   // extras that only exist in the opened content
   countdown()
@@ -472,8 +477,7 @@ function unlocked() {                                                   // extra
   vw = 0; layout()
 }
 function pet() { petAt = clock; whisper(content.dog.line); if (calm) { petAt = 60; requestAnimationFrame(frame) } }
-function bringPartner(line) { won = line; if (calm) partnerAt = 0 }
-let won = null, owed = false, after = false                             // after: the final note has been read
+let owed = false, after = false                                         // after: the final note has been read
 function finale() { celebrate(); if (content.done && !after) whisper(content.done) }
 addEventListener("pointerdown", () => document.documentElement.classList.add("touch"), true)       // focus rings are for keyboards
 addEventListener("keydown", () => document.documentElement.classList.remove("touch"), true)
@@ -481,15 +485,14 @@ addEventListener("visibilitychange", () => { if (!document.hidden) countdown() }
 const MANGER = { title: "Unto us a child is born", text: "For unto you is born this day in the city of David a Saviour, which is Christ the Lord.\n\nLuke 2:11" }
 function open(i) {
   if (i === 7) return pet()
-  if (!content && i !== 6) { wanted = i; $("gate-error").textContent = ""; $("gate").showModal(); return }
+  if (!content && i !== 6) { wanted = i; $("gate-error").textContent = ""; $("gate").showModal(); if (matchMedia("(hover: hover)").matches) $("secret").focus(); return }
   const c = i === 6 ? MANGER : i < 5 ? content.letters[i] : content.final
-  if (i < 5) opened.add(i)
-  $("card-mark").replaceChildren(...[...NAME].map((l, j) => { const s = document.createElement("span"); s.textContent = l
-    s.className = (opened.has(j) ? "on" : "") + (j === i ? " now" : ""); return s }))
-  if (content?.tiles?.length === 5) $("card-mark").replaceChildren(...content.tiles.map((e, j) => {      // her name again, as a row of tiles
-    const s = document.createElement("span"), add = (tag, v) => { const x = document.createElement(tag); x.textContent = v; s.append(x) }
-    s.className = "tile" + (e.real ? "" : " made") + (opened.has(j) ? " on" : "") + (j === i ? " now" : ""); add("small", e.number); add("b", e.symbol); if (j === i) add("i", e.name); return s }))
-  $("card-mark").hidden = i === 6; shown = i; $("card-title").textContent = c.title; $("card-text").textContent = c.text.replace(/-(?=\w)/g, "-\u2060")        // hyphenated words stay in one piece
+  if (i < 5) { opened.add(i); remember() }
+  $("card-mark").replaceChildren(...content ? content.tiles.map((e, j) => {                             // her name again, as five elements
+    const s = document.createElement("span"), add = (to, tag, v) => { const x = document.createElement(tag); x.textContent = v; to.append(x); return x }, [first, rest] = e.symbol
+    s.className = "tile" + (opened.has(j) ? " on" : "") + (j === i ? " now" : ""); add(s, "small", e.number); const b = add(s, "b", first); if (rest) add(b, "span", rest)
+    if (j === i) add(s, "i", e.name); return s }) : [])
+  $("card-mark").hidden = i === 6; shown = i; $("card-title").textContent = c.title; $("card-text").textContent = c.text
   $("card-play").hidden = !c.game; if (c.game) $("card-play").textContent = c.game.play
   const strip = $("card-photos"), shots = c.photos || []; strip.hidden = !shots.length; strip.classList.toggle("many", shots.length > 1); strip.tabIndex = shots.length > 1 ? 0 : -1
   strip.replaceChildren(...shots.map((p) => { const img = new Image(); img.src = p.src; img.alt = p.alt || ""; if (p.whole) img.className = "whole"; return img }))
@@ -497,40 +500,54 @@ function open(i) {
   $("card-extra").hidden = !(ART[c.art] || c.line); $("card-extra").className = c.art || ""; $("card-line").textContent = c.line || ""; showArt($("card-art"), c.art); if (calm) requestAnimationFrame(frame)
 }
 $("card").addEventListener("close", () => {
-  let later = false; const left = 5 - opened.size; ripple(...placeOf(shown)); if (calm) requestAnimationFrame(frame)
+  ripple(...placeOf(shown)); if (calm) requestAnimationFrame(frame)
   if (shown === 6) return
-  if (!left && (shown === 5 || !document.querySelector('[data-i="5"]'))) { if ($("game").open) owed = true; else later = true }
-  if (left) hint(left === 1 ? "One letter left" : `${left} letters left`)
-  else { if (shown === 5) after = true; hint(after ? content.more || "" : "Now touch the star"); if (!document.querySelector('[data-i="5"]')) { addLight(5, "The star"); layout() } }
-  if (later) finale()
+  const last = opened.size === 5 && (shown === 5 || !document.querySelector('[data-i="5"]'))
+  if (shown === 5) { after = true; remember() }
+  progress(); if (last) { if ($("game").open) owed = true; else finale() }
 })
 $("card-play").onclick = () => { const g = content.letters[shown].game; $("card").close(); begin(g) }
-$("game").addEventListener("close", () => {
-  if (won) { if (partnerAt === null || calm) partnerAt = calm ? 0 : clock; whisper(won) }
-  if (won) { celebrate(); if (owed && content.done) setTimeout(() => whisper(content.done), 5200) } else if (owed) finale()
-  won = null; owed = false; if (calm) requestAnimationFrame(frame)
-})
+$("game").addEventListener("close", () => { if (owed) finale(); owed = false; if (calm) requestAnimationFrame(frame) })
 $("card-next").onclick = () => $("card").close()
 document.querySelectorAll(".close").forEach((b) => (b.onclick = () => b.closest("dialog").close()))
-document.querySelectorAll("dialog").forEach((d) => d.addEventListener("click", (e) => { if (e.target === d && d.id !== "game") d.close() }))
+document.querySelectorAll("dialog").forEach((d) => d.addEventListener("click", (e) => {      // a tap outside closes it; its own margins do not
+  const b = d.getBoundingClientRect(); if (e.target === d && d.id !== "game" && (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom)) d.close()
+}))
 
 // ---------- the secret word: content is AES-GCM encrypted in content.js (see seal.mjs) ----------
 const bytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
-$("gate-form").onsubmit = async (e) => {
-  e.preventDefault(); const s = window.SEALED
-  try {
-    const word = $("secret").value.trim().toLowerCase().normalize("NFC")
-    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(word), "PBKDF2", false, ["deriveKey"])
-    const key = await crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: bytes(s.salt), iterations: s.n }, base, { name: "AES-GCM", length: 256 }, false, ["decrypt"])
-    content = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes(s.iv) }, key, bytes(s.data))))
-    unlocked(); $("gate").close(); open(wanted)
-  } catch { $("gate-error").textContent = "That’s not it. Try again." }
+async function decrypt(word) {                                          // the words as JSON, a zero byte, then the photos one after another
+  const s = window.SEALED, base = await crypto.subtle.importKey("raw", new TextEncoder().encode(word), "PBKDF2", false, ["deriveKey"])
+  const key = await crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: bytes(s.salt), iterations: s.n }, base, { name: "AES-GCM", length: 256 }, false, ["decrypt"])
+  const all = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes(s.iv) }, key, bytes(s.data))), end = all.indexOf(0), c = JSON.parse(new TextDecoder().decode(all.subarray(0, end)))
+  for (const x of [...c.letters, c.final]) for (const p of x.photos || []) p.src = URL.createObjectURL(new Blob([all.subarray(end + 1 + p.from, end + 1 + p.to)], { type: p.type }))
+  return c
 }
-if (window.SEALED && window.SEALED.hint) $("gate-hint").textContent = window.SEALED.hint
-if (window.SEALED?.letters) {                                              // one line per letter of the answer
-  const box = $("secret"), n = window.SEALED.letters
-  box.className = "slots"; box.style.setProperty("--n", n); box.setAttribute("aria-description", `${n} letters`)
-  box.addEventListener("input", (e) => { if (e.isComposing) return; const v = [...box.value.replace(/\s/g, "")].slice(0, n).join(""); if (v !== box.value) box.value = v; $("gate-error").textContent = "" })
+// phones reload a page left in the background: this tab remembers the word and what was opened, until it is closed
+const memory = (v) => { try { if (v) sessionStorage.setItem("mavie", JSON.stringify(v)); else return JSON.parse(sessionStorage.getItem("mavie")) } catch { return null } }
+let answer = null
+function remember() { if (answer) memory({ answer, opened: [...opened], after }) }
+let checking = false
+$("gate-form").onsubmit = async (e) => {
+  e.preventDefault(); if (checking) return
+  if (!window.SEALED) { $("gate-error").textContent = document.readyState === "complete" ? "Refresh the page and try again." : "Still loading. Try again in a moment."; return }
+  const word = $("secret").value.trim().toLowerCase().normalize("NFC"); checking = true; $("gate-open").disabled = true; $("gate-open").textContent = "Checking"
+  try {
+    const c = await decrypt(word); content = c; answer = word; remember(); unlocked()
+    if ($("gate").open) { $("gate").close(); open(wanted) }
+  } catch { $("gate-error").textContent = "That’s not it. Try again."; $("secret").select() }
+  checking = false; $("gate-open").disabled = false; $("gate-open").textContent = "Open"
+}
+async function arrived() {                                              // content.js comes last, so the tree never waits for it
+  if (window.CONTENT) { content = window.CONTENT; if (isReady) unlocked(); return }
+  const s = window.SEALED; $("gate-hint").textContent = s?.hint || "Something didn’t load."; if (!s) return
+  if (s.letters) {                                                      // one line per letter of the answer
+    const box = $("secret"), n = s.letters
+    box.className = "slots"; box.style.setProperty("--n", n); box.setAttribute("aria-description", `${n} letters`)
+    box.addEventListener("input", (e) => { if (e.isComposing) return; const v = [...box.value.replace(/\s/g, "")].slice(0, n).join(""); if (v !== box.value) box.value = v; $("gate-error").textContent = "" })
+  }
+  const m = memory(); if (!m?.answer) return
+  try { const c = await decrypt(m.answer); if (content) return; content = c; answer = m.answer; m.opened.forEach((i) => opened.add(i)); after = m.after; if (isReady) { unlocked(); progress() } } catch {}
 }
 
 // ---------- music box: "Silent Night" (1818, public domain), synthesised here ----------

@@ -38,29 +38,28 @@ dialog::backdrop { background: rgb(4 5 14 / .72); }
 dialog[open] { animation: rise .45s cubic-bezier(.2, .8, .2, 1); }
 @keyframes rise { from { opacity: 0; transform: translateY(18px); } }
 .close { position: absolute; top: 1.5rem; right: .5rem; z-index: 1; width: 44px; height: 44px; border: 0; background: none; color: var(--mist); font-size: 1.4rem; line-height: 1; cursor: pointer; }
-#card-mark { display: flex; gap: .7rem; font-weight: 700; font-size: 1.125rem; line-height: 44px; height: 44px; margin-top: -.4rem; color: #46508a; }
+/* her name as a row of element tiles */
+#card-mark { display: flex; align-items: flex-end; gap: 4px; line-height: 1; }
 #card-mark[hidden] { display: none; }
-#card-mark .on { color: var(--gold); }
-#card-mark .now { font-size: 2.4rem; text-shadow: 0 0 20px rgb(255 181 46 / .8); }
-/* the same row as tiles, when the content brings them */
 .tile { display: grid; align-content: center; justify-items: center; width: 44px; height: 54px; line-height: 1; color: #7c87bf; border: 1px solid #38427a; background: #0f1534; }
-#card-mark:has(.tile) { height: auto; line-height: 1; gap: 4px; align-items: flex-end; margin-top: 0; }
 .tile small { font-size: .75rem; font-weight: 500; } .tile b { font-size: 1.25rem; margin-top: 2px; } .tile i { font-style: normal; font-weight: 500; font-size: .75rem; margin-top: 4px; letter-spacing: -.03em; }
-.tile.made { border-style: dashed; }
+.tile b span { font-weight: 500; opacity: .8; }
 #card-mark .tile.on { color: var(--gold); border-color: #b98a34; background: #221c2c; }
-#card-mark .tile.now { width: 72px; height: 76px; font-size: 1rem; text-shadow: none; color: #fff0c2; border-color: var(--gold); box-shadow: 0 0 22px rgb(255 181 46 / .35); } #card-mark .tile.now b { font-size: 1.9rem; }
-@media (max-width: 359px) { .tile { width: 36px; } #card-mark .tile.now { width: 66px; } }
+#card-mark .tile.now { width: 92px; height: 76px; color: #fff0c2; border-color: var(--gold); box-shadow: 0 0 22px rgb(255 181 46 / .35); } #card-mark .tile.now b { font-size: 1.9rem; }
+@media (max-width: 389px) { .tile { width: 36px; } }
+@media (max-width: 359px) { .tile { width: 34px; } #card-mark { margin-top: 1.7rem; } }
 #card-extra { display: flex; align-items: center; gap: .9rem; margin-top: 1rem; } #card-extra[hidden] { display: none; }
 #card-art { flex: none; width: 84px; } #card-art[hidden] { display: none; } .glass #card-art { width: 100px; }
 #card-line { font-weight: 700; font-size: 1.0625rem; line-height: 1.5; color: var(--gold); text-wrap: balance; } #card-line:empty { display: none; }
 h2 { font-weight: 700; font-size: 1.25rem; line-height: 1.35; margin: 1rem 0 .7rem; text-wrap: balance; }
+#card-title:focus { outline: 0; }
 #card-photos { display: flex; gap: .5rem; margin: 1rem 0; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; touch-action: pan-x pan-y; }
 #card-photos::-webkit-scrollbar { display: none; } #card-photos[hidden] { display: none; }
 #card-photos img { flex: 0 0 100%; width: 100%; height: min(19rem, 40dvh); object-fit: cover; scroll-snap-align: center; border-radius: 4px; }
 #card-photos img.whole { object-fit: contain; height: min(24rem, 41dvh); }
 #card-photos.many img { flex-basis: 86%; }      /* the next one peeks in, so it is clear there are more */
 #card-text { font-size: 1rem; line-height: 1.7; color: #dbe1fb; white-space: pre-line; text-wrap: pretty; overflow-wrap: break-word; }
-#card-next, #gate-form button { margin-top: 1.2rem; margin-left: -.4rem; padding: 0 .4rem; font-weight: 700; font-size: 1rem; color: var(--gold); }
+#card-next, #gate-form button { margin-top: 1.2rem; margin-left: -.4rem; padding: 0 .4rem; font-weight: 700; font-size: 1rem; color: var(--gold); white-space: nowrap; }
 .row { display: flex; align-items: flex-end; justify-content: space-between; }
 .holly { flex: none; width: 4.2rem; height: 3rem; background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 84 60'%3E%3Cg stroke='%230f4a2c' stroke-width='1.5' stroke-linejoin='round'%3E%3Cpath fill='%232aa553' d='M42 38Q36 34 36 27Q29 28 25 21Q18 23 14 15Q9 15 3 9Q4 17 8 20Q7 28 14 31Q15 38 23 38Q30 43 42 38z'/%3E%3Cpath fill='%2323884a' d='M42 38Q48 34 48 27Q55 28 59 21Q66 23 70 15Q75 15 81 9Q80 17 76 20Q77 28 70 31Q69 38 61 38Q54 43 42 38z'/%3E%3Cpath fill='none' stroke='%239be0a8' d='M39 36Q24 32 9 14M45 36Q60 32 75 14'/%3E%3C/g%3E%3Cg fill='%23ef3a40'%3E%3Ccircle cx='36' cy='42' r='6.5'/%3E%3Ccircle cx='48' cy='42' r='6.5'/%3E%3Ccircle cx='42' cy='51' r='6.5'/%3E%3C/g%3E%3Cg fill='%23ffd0c4'%3E%3Ccircle cx='34' cy='40' r='1.7'/%3E%3Ccircle cx='46' cy='40' r='1.7'/%3E%3Ccircle cx='40' cy='49' r='1.7'/%3E%3C/g%3E%3C/svg%3E"); }
 #gate-form h2 { margin-top: .2rem; }
@@ -79,7 +78,7 @@ h2 { font-weight: 700; font-size: 1.25rem; line-height: 1.35; margin: 1rem 0 .7r
 #game .close { top: 1.2rem; right: .2rem; }
 .play { display: grid; grid-template-columns: minmax(0, 1fr); gap: .45rem; justify-items: center; }
 .top { width: 100%; padding-right: 2.6rem; }
-.score { font-weight: 700; color: var(--gold); } .score b { display: inline-block; min-width: 2ch; } .score { color: var(--snow); } .score span { color: var(--gold); margin-left: .4rem; } .score span + span { color: #6bb6ff; }
+.score { font-weight: 700; color: var(--snow); } .score b { display: inline-block; min-width: 2ch; } .score span { white-space: nowrap; color: var(--gold); margin-left: .4rem; } .score span + span { color: #6bb6ff; }
 #game-note { font-size: .875rem; line-height: 1.45; color: var(--mist); }
 #board { width: min(100%, calc(100dvh - 19.5rem - var(--top) - var(--bottom))); min-width: 13rem; aspect-ratio: 1; touch-action: none; cursor: pointer; background: #090c20; box-shadow: 0 0 0 1px #2b3566; }
 #held { position: fixed; left: 0; top: 0; z-index: 5; pointer-events: none; filter: drop-shadow(0 8px 10px rgb(0 0 0 / .6)); } #held[hidden] { display: none; }
@@ -93,7 +92,6 @@ h2 { font-weight: 700; font-size: 1.25rem; line-height: 1.35; margin: 1rem 0 .7r
 .tools, .after { display: flex; justify-content: space-around; width: 100%; } .tools { margin-top: .3rem; } .after { display: none; }
 .ended #tray, .ended .tools, .ended #game-note { display: none; } .ended .after { display: flex; }
 .ended #game-say { font-size: 1.125rem; font-weight: 700; color: var(--gold); margin-top: .4rem; }
-#stage { width: 100%; height: min(17rem, 46dvh); } #stage[hidden] { display: none; } .won #board { display: none; }
 @media (min-width: 700px) { #visit, #hint, #music { font-size: 1.0625rem; } .words { bottom: calc(var(--bottom) + 4.2rem); } }
 @media (max-height: 520px) {
   .words { bottom: auto; top: 38%; left: 52%; } h1 { font-size: clamp(1rem, 3.1vw, 1.6rem); } #music { left: 76%; bottom: auto; top: calc(38% + 5.8rem); }
@@ -108,7 +106,8 @@ h2 { font-weight: 700; font-size: 1.25rem; line-height: 1.35; margin: 1rem 0 .7r
   #game { width: min(44rem, calc(100vw - 1rem - var(--left) - var(--right))); padding-top: 1.5rem; } #game::after { display: none; }
   .play { grid-template: "b t" auto "b s" auto "b y" auto "b c" auto / auto minmax(0, 1fr); column-gap: 1.2rem; align-items: center; }
   .top { grid-area: t; } #game-say { grid-area: s; } #tray { grid-area: y; } .tools, .after { grid-area: c; } #tray button { height: 44px; }
-  #board, #stage { grid-area: b; } #board { width: min(calc(100dvh - 4.4rem - var(--bottom)), 20rem); min-width: 0; } #stage { width: 21rem; height: calc(100dvh - 5rem); }
+  #board { grid-area: b; } #board { width: min(calc(100dvh - 4.4rem - var(--bottom)), 20rem); min-width: 0; }
 }
 @media (prefers-reduced-motion: reduce) { dialog[open] { animation: none; } #hint { transition: none; } }
-@media (max-width: 359px) { .tools .act, .after .act { font-size: .875rem; padding: 0 .1rem; } #game-note { font-size: .8125rem; } }
+@media (max-width: 359px) { .tools .act, .after .act { font-size: .875rem; padding: 0 .1rem; } #game-note { font-size: .6875rem; } #game-say { font-size: .875rem; } .score { font-size: .875rem; } .score span + span { margin-left: 0; } .top { padding-right: 1.8rem; } #card-next { font-size: .9375rem; } .holly { width: 3.2rem; } }
+@media (max-height: 700px) and (min-height: 521px) { #card-photos img { height: 32dvh; } #card-photos img.whole { height: 36dvh; } #card-text { line-height: 1.55; } dialog { padding-top: 2rem; } }

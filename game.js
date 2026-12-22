@@ -47,7 +47,7 @@ function lastWord(m) {                                                  // the h
 
 // ---------- on screen ----------
 const bc = $("board"), bg = bc.getContext("2d"), tray = $("tray"), TINT = [["#7a5310", "#ffcf52", "#fff3c0"], ["#1c3f78", "#5fa8f5", "#d9ecff"]]
-let match = null, words = null, over = true, busy = false, found = 0, marks = [], ghost = null, fresh = [], freshAt = 0, side = 0, stageLoop = 0, wait = 0
+let match = null, words = null, over = true, busy = false, found = 0, marks = [], ghost = null, fresh = [], freshAt = 0, side = 0, seen = true
 const legal = () => !!ghost && fits(match, 0, shift(ghost.form, ghost.x, ghost.y))
 const say = (s) => ($("game-say").textContent = s)
 SHAPES.forEach((p, id) => {
@@ -137,42 +137,37 @@ function paint() {
   const q = calm ? 1 : Math.min(1, (performance.now() - freshAt) / 260)
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const v = match.board[y * N + x]; if (v) cell(x, y, v - 1, 1, fresh.some((p) => p[0] === x && p[1] === y) ? 0.4 + 0.6 * smooth(q) : 1) }
   if (!match.score[1]) { g.fillStyle = TINT[1][1]; g.font = `700 ${c * 0.7}px ${MONO}`; g.fillText("o", (HOME[1][0] + 0.5) * c, (HOME[1][1] + 0.5) * c) }
-  g.font = `700 ${c * 0.7}px ${MONO}`; for (const [x, y] of marks) { g.fillStyle = "rgb(255 207 82 / .2)"; g.fillRect(x * c + 2, y * c + 2, c - 4, c - 4); g.fillStyle = TINT[0][1]; g.fillText("+", (x + 0.5) * c, (y + 0.52) * c) }      // where the shape in play can start
+  g.font = `700 ${c * 0.7}px ${MONO}`; for (const [x, y] of marks) { if (ghost && !lifted && shift(ghost.form, ghost.x, ghost.y).some((p) => p[0] === x && p[1] === y)) continue; g.fillStyle = "rgb(255 207 82 / .2)"; g.fillRect(x * c + 2, y * c + 2, c - 4, c - 4); g.fillStyle = TINT[0][1]; g.fillText("+", (x + 0.5) * c, (y + 0.52) * c) }      // where the shape in play can start
   if (ghost && !over && !lifted) { const ok = legal(); for (const [x, y] of shift(ghost.form, ghost.x, ghost.y)) { cell(x, y, 0, ok ? 0.75 : 0.28); g.strokeStyle = ok ? "#fff6d0" : "#ff6a66"; g.lineWidth = 2; g.strokeRect(x * c + 2, y * c + 2, c - 4, c - 4) } }
   if (q < 1) requestAnimationFrame(paint)
 }
 // one running count of games won: the record so far comes with the unlocked words, games played here are added on this phone
 let played = [0, 0]; try { const r = JSON.parse(localStorage.getItem("played")); if (Array.isArray(r) && r.length === 2 && r.every(Number.isInteger)) played = r } catch {}
 const tally = () => { const [a, b] = words.record || [0, 0]; $("game-you").textContent = a + played[0]; $("game-me").textContent = b + played[1] }
-function begin(text) {                                                  // open the board; an unfinished round is kept
-  words = text; tally(); $("game-note").textContent = text.note || ""; $("game").showModal(); $("game").scrollTop = 0
-  if (over) { match = newMatch(); over = busy = false; found = 0; ghost = null; fresh = []; $("game").classList.remove("ended", "won"); $("stage").hidden = true; say("Pick a shape to start.") }
-  refresh()
+function deal() { match = newMatch(); over = busy = false; found = 0; ghost = null; fresh = []; $("game").classList.remove("ended"); say("Pick a shape to start.") }
+function begin(text) {                                                  // open the board; an unfinished round is kept, and a result not seen yet is shown
+  words = text; $("game-note").textContent = text.note || ""; if (over && seen) deal()
+  seen = true; tally(); $("game").showModal(); $("game").scrollTop = 0; refresh()
 }
 const show = (cells) => { fresh = cells; freshAt = performance.now() }
 function drop() {
   if (busy || over || !legal()) return
-  const cells = shift(ghost.form, ghost.x, ghost.y); put(match, 0, ghost.id, cells); show(cells); ghost = null; busy = true; refresh(); say("My turn."); wait = setTimeout(theirs, calm ? 250 : 650)
+  const cells = shift(ghost.form, ghost.x, ghost.y); put(match, 0, ghost.id, cells); show(cells); ghost = null; busy = true; refresh(); say("My turn."); setTimeout(theirs, calm ? 250 : 650)
 }
 function theirs() {
   const o = reply(match, 1); if (o) { put(match, 1, o.id, o.cells); show(o.cells) }
   if (match.left[0].some((id) => canUse(match, 0, id))) { busy = false; say(o ? "Your turn. Pick a shape." : "I’m out of moves. Keep going."); refresh() }
-  else if (o) { refresh(); say("No room for you. I’ll finish."); wait = setTimeout(theirs, calm ? 250 : 650) }
+  else if (o) { refresh(); say("No room for you. I’ll finish."); setTimeout(theirs, calm ? 250 : 650) }
   else {
-    const extra = lastWord(match); if (!extra) { wait = setTimeout(finish, found ? 1300 : 0); return }
-    for (const [x, y] of extra) match.board[y * N + x] = 2; match.score[1] += extra.length; show(extra); refresh(); say(["Wait. I had one more piece.", "And another one."][found] || "And another."); found++; wait = setTimeout(theirs, 1300)
+    const extra = lastWord(match); if (!extra) { setTimeout(finish, found ? 1300 : 0); return }
+    for (const [x, y] of extra) match.board[y * N + x] = 2; match.score[1] += extra.length; show(extra); refresh(); say(["Wait. I had one more piece.", "And another one."][found] || "And another."); found++; setTimeout(theirs, 1300)
   }
 }
-function finish() {
-  const [you, me] = match.score, won = you > me; over = true; busy = false; ghost = null; refresh()
-  if (you !== me) { played[won ? 0 : 1]++; try { localStorage.setItem("played", JSON.stringify(played)) } catch {} tally() }
-  say(won ? words.win : you === me ? "A tie. Again?" : `I win by ${me - you} ${me - you === 1 ? "square" : "squares"}. ${words.lose}`); $("game").classList.add("ended"); $("game").classList.toggle("won", won); $("again").focus({ preventScroll: true })
-  if (won) { bringPartner(words.win); $("stage").hidden = false; cancelAnimationFrame(stageLoop); const from = performance.now(); const step = (now) => {
-    const s = $("stage"), r = Math.min(devicePixelRatio || 1, 2.5), w = s.clientWidth, h = s.clientHeight; if (!$("game").open || s.hidden) return
-    if (s.width !== Math.round(w * r)) { s.width = Math.round(w * r); s.height = Math.round(h * r) }
-    const g = s.getContext("2d"), t = Math.max(0, (now - from) / 1000); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, h); g.globalAlpha = 0.5; g.drawImage(halos.gold, w * 0.1, h * 0.72, w * 0.8, h * 0.3); g.globalAlpha = 1
-    drawDance(g, "stage", w / 2, h * 0.92, h * 0.76, r, t, calm ? 1 : Math.min(1, t / 2.8), calm); if (!calm) stageLoop = requestAnimationFrame(step) }; requestAnimationFrame(step) }
+function finish() {                                                     // lastWord has already put the house ahead
+  const by = match.score[1] - match.score[0]; over = true; busy = false; ghost = null; seen = $("game").open; refresh()
+  played[1]++; try { localStorage.setItem("played", JSON.stringify(played)) } catch {} tally()
+  say(`I win by ${by} ${by === 1 ? "square" : "squares"}. ${words.lose}`); $("game").classList.add("ended"); $("again").focus({ preventScroll: true })
 }
-$("again").onclick = () => { $("game").close(); begin(words) }
+$("again").onclick = () => { deal(); refresh(); bc.focus({ preventScroll: true }) }
 $("game-back").onclick = () => $("game").close()
 addEventListener("resize", () => { if ($("game").open) paint() })
